@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { prepareSpeech, pcm16, sampleRate, maxSamples } from "@/genie/audio";
 import { AudioLines, Mic, Square, LoaderCircle, X, Upload } from "lucide-react";
 type Mode = "idle" | "request" | "record" | "transcribe" | "error";
 const issues: Record<string, string> = {
@@ -16,15 +17,19 @@ const issues: Record<string, string> = {
   silent:
     "I didn’t hear any speech. Move closer to the microphone and try again.",
   model: "Voice recognition couldn’t load. Check your connection and retry.",
-  audio: "I couldn’t read this audio. Try a short WAV, MP3 or WebM recording.",
+  audio: "I couldn’t read this audio. Try a WAV, MP3 or WebM up to 20 seconds.",
 };
 export function VoiceInput({
   language,
+  fast,
+  onActive,
   onText,
   focus,
   disabled,
 }: {
   language: string;
+  fast: boolean;
+  onActive: (active: boolean) => void;
   onText: (s: string) => void;
   focus: () => void;
   disabled: boolean;
@@ -32,6 +37,7 @@ export function VoiceInput({
   const [mode, set] = useState<Mode>("idle"),
     [message, say] = useState(""),
     [elapsed, time] = useState(0);
+  const pending = useRef<AbortController | null>(null);
   const worker = useRef<Worker | null>(null),
     file = useRef<HTMLInputElement>(null),
     rec = useRef<MediaRecorder | null>(null),
@@ -50,10 +56,16 @@ export function VoiceInput({
   }
   function clear() {
     serial.current++;
+    pending.current?.abort();
+    pending.current = null;
     release();
     worker.current?.terminate();
     worker.current = null;
   }
+  useEffect(() => {
+    onActive(mode !== "idle" && mode !== "error");
+    return () => onActive(false);
+  }, [mode, onActive]);
   useEffect(() => () => clear(), []);
   useEffect(() => {
     if (mode !== "record") return;
@@ -74,22 +86,84 @@ export function VoiceInput({
     set("error");
     focus();
   }
+  function localEngine() {
+    return (worker.current ??= new Worker("/voice/transcribe.js", {
+      type: "module",
+    }));
+  }
+  function warmUp() {
+    try {
+      const engine = localEngine();
+      engine.onerror = () => {
+        if (worker.current === engine) {
+          engine.terminate();
+          worker.current = null;
+        }
+      };
+      engine.postMessage({ warm: true });
+    } catch {
+      /* Retry on Done if the browser couldn't start the worker yet. */
+    }
+  }
   async function transcribe(blob: Blob) {
     const run = ++serial.current;
     set("transcribe");
     say("Checking audio…");
     try {
       if (!blob.size || blob.size > 8 * 1024 * 1024) return fail("audio");
-      const ctx = new OfflineAudioContext(1, 16000, 16000);
+      const ctx = new OfflineAudioContext(1, sampleRate, sampleRate);
       const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
       if (run !== serial.current) return;
-      const samples = audio.getChannelData(0).slice(0, 20 * 16000);
-      if (samples.length < 4000 || !samples.some((x) => Math.abs(x) > 0.008))
-        return fail("silent");
-      const engine = (worker.current ??= new Worker("/voice/transcribe.js", {
-        type: "module",
-      }));
-      timeout.current = window.setTimeout(() => fail("model"), 120000);
+      if (audio.length > maxSamples + sampleRate) return fail("audio");
+      const mono = new Float32Array(Math.min(audio.length, maxSamples));
+      for (let c = 0; c < audio.numberOfChannels; c++) {
+        const input = audio.getChannelData(c);
+        for (let i = 0; i < mono.length; i++)
+          mono[i] += input[i] / audio.numberOfChannels;
+      }
+      const samples = prepareSpeech(mono);
+      if (!samples) return fail("silent");
+      if (fast) {
+        say("Transcribing with Groq…");
+        const controller = new AbortController();
+        pending.current = controller;
+        timeout.current = window.setTimeout(() => controller.abort(), 8000);
+        try {
+          const response = await fetch(
+            "/api/voice/transcribe?language=" +
+              (language === "hindi" ? "hi" : "en"),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/octet-stream" },
+              body: pcm16(samples),
+              signal: controller.signal,
+            },
+          );
+          if (response.ok) {
+            const { text } = await response.json();
+            if (run !== serial.current) return;
+            if (typeof text === "string" && text.trim()) {
+              set("idle");
+              onText(text.trim());
+              focus();
+              return;
+            }
+          }
+        } catch {
+          /* An outage or timeout still permits private transcription. */
+        } finally {
+          if (run === serial.current) {
+            window.clearTimeout(timeout.current);
+            pending.current = null;
+          }
+        }
+        if (run !== serial.current) return;
+        say("Fast mode unavailable · Switching to this device…");
+      } else say("Preparing private transcription…");
+      const engine = localEngine();
+      timeout.current = window.setTimeout(() => {
+        if (run === serial.current) fail("model");
+      }, 45000);
       engine.onerror = () => {
         if (run === serial.current) fail("model");
       };
@@ -139,6 +213,7 @@ export function VoiceInput({
           channelCount: 1,
           echoCancellation: true,
           noiseSuppression: true,
+          autoGainControl: true,
         },
       });
       if (serial.current !== run) {
@@ -160,6 +235,7 @@ export function VoiceInput({
         void transcribe(new Blob(parts, { type: recorder.mimeType }));
       };
       recorder.start();
+      if (!fast && !worker.current) warmUp();
       time(0);
       set("record");
       timeout.current = window.setTimeout(stop, 20000);
@@ -176,7 +252,11 @@ export function VoiceInput({
             {recording ? (
               <>
                 <AudioLines size={20} /> Listening · 0:
-                {String(elapsed).padStart(2, "0")} / 0:20
+                {String(elapsed).padStart(2, "0")} / 0:20{" "}
+                <small>
+                  {fast ? "Fast · Groq" : "On device"} ·{" "}
+                  {language === "hindi" ? "हिन्दी" : "English"}
+                </small>
               </>
             ) : (
               message

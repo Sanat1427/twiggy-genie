@@ -168,6 +168,8 @@ export default function Home() {
     [receiptId, setReceiptId] = useState(""),
     [history, Y] = useState<any[]>([]),
     [link, I] = useState(""),
+    [dictating, setDictating] = useState(false),
+    [fastVoice, setFastVoice] = useState(false),
     [voiceLanguage, setLanguage] = useState("english"),
     [pick, setPick] = useState<any>(null),
     [voice, S] = useState(false),
@@ -296,6 +298,7 @@ export default function Home() {
       api("cart"),
       api("orders"),
     ]);
+    setFastVoice(false);
     setP(account);
     F(account);
     C(loaded.cart);
@@ -339,7 +342,7 @@ export default function Home() {
     }
   }
   function send(raw: string, afterAuth = false) {
-    if (!raw.trim() || busy || !ready) return;
+    if (dictating || !raw.trim() || busy || !ready) return;
     if (!p.city && !afterAuth) {
       T(raw);
       return askCity("chat");
@@ -830,17 +833,6 @@ export default function Home() {
                       </button>
                     </div>
                     <div className="row">
-                      <label>
-                        Voice{" "}
-                        <select
-                          aria-label="Voice language"
-                          value={voiceLanguage}
-                          onChange={(e) => setLanguage(e.target.value)}
-                        >
-                          <option value="english">English</option>
-                          <option value="hindi">हिन्दी</option>
-                        </select>
-                      </label>
                       {pick && (
                         <small>
                           {pick.temperature}°C {pick.rain ? "· Rain" : ""} ·{" "}
@@ -1064,6 +1056,8 @@ export default function Home() {
                 />
                 <VoiceInput
                   language={voiceLanguage}
+                  onActive={setDictating}
+                  fast={fastVoice && !!p.city}
                   disabled={busy || !ready}
                   focus={() => composer.current?.focus()}
                   onText={(transcript) =>
@@ -1079,11 +1073,42 @@ export default function Home() {
                 <button
                   className="submit"
                   aria-label="Send"
-                  disabled={!ready || busy || !text.trim()}
+                  disabled={dictating || !ready || busy || !text.trim()}
                 >
                   <ArrowUp />
                 </button>
               </form>
+              <div className="dictation-settings">
+                <select
+                  aria-label="Voice language"
+                  disabled={dictating}
+                  value={voiceLanguage}
+                  onChange={(e) => setLanguage(e.target.value)}
+                >
+                  <option value="english">English</option>
+                  <option value="hindi">हिन्दी</option>
+                </select>
+                {p.city ? (
+                  <label>
+                    <input
+                      type="checkbox"
+                      disabled={dictating}
+                      checked={fastVoice}
+                      onChange={(e) => setFastVoice(e.target.checked)}
+                    />{" "}
+                    Fast voice · Send audio to Groq
+                  </label>
+                ) : (
+                  <button
+                    className="link"
+                    type="button"
+                    disabled={dictating}
+                    onClick={() => askCity()}
+                  >
+                    Set city for fast voice
+                  </button>
+                )}
+              </div>
               <small className="foot">
                 Genie asks before ordering · Simulated delivery
               </small>

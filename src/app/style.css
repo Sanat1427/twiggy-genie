@@ -1908,3 +1908,41 @@ article .row:last-child {
     gap: 4px;
   }
 }
+
+.dictation-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 7px;
+}
+.dictation-settings select {
+  padding: 3px 6px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.dictation-settings label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.dictation-settings input {
+  accent-color: var(--ink);
+}
+.voice-panel.record small {
+  width: 100%;
+  font-size: 12px;
+}
+@media (max-width: 420px) {
+  .dictation-settings {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .dictation-settings select {
+    padding: 3px;
+  }
+}

@@ -30,11 +30,12 @@ Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in 
 - Try “make it two” or “do kar do”. A change that exceeds the original request limit is rejected. With an empty cart, Genie asks which item you mean.
 - In Delhi, ask “order from Royal Point 3, spicy without dairy” and then “swap for something less spicy”. Open the trace for tool names, counts where available, and elapsed time. Before this fix a milder swap could select Chilli Paneer. Cart edits now retain the dairy exclusion.
 - In Pune, try “order two jeera rice and one kadai paneer” then “remove the second item”. A batch requires one restaurant and either adds every item or leaves the cart unchanged.
-- Select English or हिन्दी on the welcome screen before recording. Try “kuch teekha bina moongfali 300 ke andar”. Common requests and confirmations have Hinglish replies. Accuracy depends on the device, speech and background noise.
+- Select English or हिन्दी below the chat box before recording. Try “kuch teekha bina moongfali 300 ke andar”. Common requests and confirmations have Hinglish replies. Accuracy depends on the device, speech and background noise.
 - The welcome screen can suggest a dish for a hot, cold or rainy day using [Open-Meteo](https://open-meteo.com/). Only city-centre coordinates go to the forecast API. Mild weather and outages use the time in India. The suggestion launches a normal filtered search.
 - Open order history and choose **Reset order memory** to exclude old purchases from future “My usual” suggestions while keeping receipts.
 - For a group, choose one city in both profiles. Start a group, copy its invitation and open in another browser profile with an empty cart. The group dialog shows each numbered member’s subtotal. The host reviews the combined total. Share the invite only with intended participants.
-- Tap the microphone, allow access, speak for up to 20 seconds and tap Done. Check the editable transcript before pressing Send. The first use downloads a browser runtime and the [Whisper Tiny model](https://huggingface.co/onnx-community/whisper-tiny) unless already cached. Audio is decoded and transcribed on your device. Use HTTPS or localhost. If the browser blocks recording, allow microphone access in site settings or use the Audio file option. On Windows, focus the chat box and press Win + H for system dictation. The speaker button reads replies using the browser's speech service.
+- Tap the microphone, allow access, speak for up to 20 seconds and tap Done. Check the editable transcript before pressing Send. By default, audio stays on the device. Local speech recognition starts loading while you record. The first use may download the browser runtime and [Whisper Tiny](https://huggingface.co/onnx-community/whisper-tiny) model. Use HTTPS or localhost. If the browser blocks recording, allow microphone access in site settings or use the Audio file option. On Windows, focus the chat box and press Win + H for system dictation. The speaker button reads replies using the browser's speech service.
+- **Fast voice** is optional after selecting a city. Enable it below the chat box before recording to send audio through Twiggy to [Groq Whisper Large V3 Turbo](https://console.groq.com/docs/speech-to-text) with the server's GROQ_API_KEY. The app keeps the clip in memory only. If Groq is unavailable or times out, the device processes the same clip. Verify quantities, prices and allergies before sending.
 
 Once you confirm an order, Genie gives an estimated arrival time in IST based on the cart ETA. The live card shows the latest stage, time left, items, destination and total. The simulated courier moves faster than the real estimate. Cancellation and delivery end the countdown.
 
@@ -91,7 +92,7 @@ The benchmark uses the supplied 40 rows (13 distinct prompt texts across profile
 
 ### Adversarial checks
 
-Local release checks passed all 31 Node tests and all 11 Chrome tests, including desktop and phone widths and prerecorded English audio.
+Local release checks passed all 34 Node tests and all 12 Chrome tests, including desktop and phone widths and prerecorded English audio.
 
 [100/100 passed](evals/submission/adversarial.json) in the separate [local regression suite](scripts/adversarial.ts). It includes 15 allergy cases, 15 cart edits and 10 each for diet, price and ETA, injection, consent, Hinglish, groups and unavailable inventory. These are deterministic service and guided chat checks. They do not estimate success on the judges’ hidden prompts. The [HTTP MCP tests](tests/live.test.ts) separately exercise schema discovery, isolation, atomic rollback, approval and replay.
 

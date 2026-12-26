@@ -5,25 +5,38 @@ env.backends.onnx.wasm.wasmPaths = new URL(
 ).href;
 env.backends.onnx.wasm.numThreads = 1;
 const model = "onnx-community/whisper-tiny";
-let engine;
+let loading;
+async function load() {
+  const cached = await fetch("/voice/models/" + model + "/config.json", {
+    method: "HEAD",
+  }).catch(() => null);
+  env.allowLocalModels = !!cached?.ok;
+  env.localModelPath = "/voice/models/";
+  const files = new Map();
+  let last = 0;
+  return pipeline("automatic-speech-recognition", model, {
+    device: "wasm",
+    dtype: "q8",
+    progress_callback(info) {
+      if (info.status !== "progress" || !info.loaded) return;
+      files.set(info.file, info.loaded);
+      const mb = Math.floor(
+        [...files.values()].reduce((a, b) => a + b, 0) / 1048576,
+      );
+      if (mb > last) {
+        last = mb;
+        self.postMessage({
+          progress: "Loading private voice model · " + mb + " MB",
+        });
+      }
+    },
+  });
+}
 self.onmessage = async ({ data }) => {
   try {
-    if (!engine) {
-      const cached = await fetch("/voice/models/" + model + "/config.json", {
-        method: "HEAD",
-      });
-      env.allowLocalModels = cached.ok;
-      env.localModelPath = "/voice/models/";
-      self.postMessage({
-        progress: cached.ok
-          ? "Loading voice recognition…"
-          : "Loading voice recognition · first download about 42 MB",
-      });
-      engine = await pipeline("automatic-speech-recognition", model, {
-        device: "wasm",
-        dtype: "q8",
-      });
-    }
+    // Warmup and a quick tap on Done must share a single download.
+    const engine = await (loading ??= load());
+    if (data.warm) return;
     self.postMessage({ progress: "Transcribing on this device…" });
     const result = await engine(data.samples, {
       language: data.language,
@@ -31,8 +44,8 @@ self.onmessage = async ({ data }) => {
       max_new_tokens: 100,
     });
     self.postMessage({ text: result.text.trim() });
-  } catch (error) {
-    console.warn("Local transcription failed", error);
-    self.postMessage({ error: true });
+  } catch {
+    loading = undefined;
+    if (!data.warm) self.postMessage({ error: true });
   }
 };
