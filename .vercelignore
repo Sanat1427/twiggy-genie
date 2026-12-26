@@ -1,0 +1,24 @@
+# Server-only credentials and local state
+.env
+.env.*
+*.db
+*.db-*
+prisma/schema.prisma
+*.log
+*.zip
+*.tsbuildinfo
+node_modules
+.next
+.git
+# The local seed step loads these inputs into Neon
+dishes.json
+dishes.csv
+restaurants.json
+restaurants.csv
+intents.json
+# Generated files and local audio fixtures
+public/voice/runtime
+public/voice/models
+test-results
+test-results-voice.wav
+playwright-report
