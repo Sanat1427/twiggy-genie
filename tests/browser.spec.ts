@@ -413,6 +413,10 @@ test("Groq is the only voice path and keeps the draft on quota errors", async ({
   let uploads = 0;
   await page.route("**/api/voice/transcribe**", async (route) => {
     uploads++;
+    expect(route.request().headers()["x-voice-pass"]).toBeTruthy();
+    expect(route.request().headers()["content-type"]).toBe(
+      "application/x-ima-adpcm",
+    );
     expect(route.request().postDataBuffer()!.length).toBeGreaterThan(3200);
     if (uploads === 1) {
       expect(route.request().url()).toContain("language=hi");
@@ -430,10 +434,14 @@ test("Groq is the only voice path and keeps the draft on quota errors", async ({
   const input = page.getByPlaceholder("Ask Genie", { exact: false });
   await input.fill("Dinner");
   const record = async () => {
+    const ready = page.waitForResponse((r) =>
+      r.url().endsWith("/api/voice/session"),
+    );
     await page.getByLabel("Voice input", { exact: true }).click();
     const stop = page.getByText("Done", { exact: true });
     await expect(stop).toBeVisible();
     await expect(language).toBeDisabled();
+    expect((await ready).ok()).toBeTruthy();
     await page.waitForTimeout(3700);
     await stop.click();
   };

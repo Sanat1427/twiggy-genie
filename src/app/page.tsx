@@ -1115,7 +1115,6 @@ export default function Home() {
                 <VoiceInput
                   language={voiceLanguage}
                   onActive={setDictating}
-                  needsVoicePass={!p.city}
                   disabled={busy || !ready}
                   focus={() => composer.current?.focus()}
                   onText={(transcript) =>

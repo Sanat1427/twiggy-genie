@@ -1,3 +1,4 @@
+import { packSpeech, unpackSpeech } from "../src/genie/adpcm";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareSpeech, pcm16, wav, sampleRate } from "../src/genie/audio";
@@ -49,4 +50,26 @@ test("voice-only passes expire after use and cannot access commerce", async () =
     });
   assert([400, 503].includes((await submit()).status));
   assert.equal((await submit()).status, 401);
+});
+
+test("voice upload uses four times fewer bytes and preserves speech-band tones", () => {
+  const input = Float32Array.from(
+    { length: sampleRate * 20 },
+    (_, i) =>
+      0.45 * Math.sin((i * 2 * Math.PI * 400) / sampleRate) +
+      0.2 * Math.sin((i * 2 * Math.PI * 2100) / sampleRate),
+  );
+  const packed = packSpeech(input);
+  assert.equal(packed.byteLength, pcm16(input).byteLength / 4);
+  const decoded = new DataView(unpackSpeech(packed.buffer));
+  const mse =
+    input.reduce(
+      (acc, x, i) => acc + (x - decoded.getInt16(i * 2, true) / 32767) ** 2,
+      0,
+    ) / input.length;
+  assert(Math.sqrt(mse) < 0.025);
+  assert.equal(
+    unpackSpeech(packSpeech(input.subarray(0, 1601)).buffer).byteLength,
+    3204,
+  );
 });

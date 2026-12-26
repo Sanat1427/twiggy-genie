@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { prepareSpeech, pcm16, sampleRate, maxSamples } from "@/genie/audio";
+import { packSpeech } from "@/genie/adpcm";
+import { prepareSpeech, sampleRate, maxSamples } from "@/genie/audio";
 import { AudioLines, Mic, Square, LoaderCircle, X, Upload } from "lucide-react";
 type Mode = "idle" | "request" | "record" | "transcribe" | "error";
 const issues: Record<string, string> = {
@@ -22,14 +23,12 @@ const issues: Record<string, string> = {
 };
 export function VoiceInput({
   language,
-  needsVoicePass,
   onActive,
   onText,
   focus,
   disabled,
 }: {
   language: string;
-  needsVoicePass: boolean;
   onActive: (active: boolean) => void;
   onText: (s: string) => void;
   focus: () => void;
@@ -85,16 +84,18 @@ export function VoiceInput({
     focus();
   }
   async function voicePass() {
-    if (!needsVoicePass) return "";
+    // Reserve quota while recording so Done only needs a single grant redemption.
     try {
       const res = await fetch("/api/voice/session", {
         method: "POST",
         signal: AbortSignal.timeout(5000),
       });
-      return res.ok ? (await res.json()).pass : "";
+      if (res.status === 429) return { error: "limit" } as const;
+      if (res.ok) return { ticket: String((await res.json()).pass) } as const;
     } catch {
-      return "";
+      // A failed reservation must never trigger a second upload.
     }
+    return { error: "model" } as const;
   }
   async function transcribe(blob: Blob, pass = voicePass()) {
     const run = ++serial.current;
@@ -115,9 +116,9 @@ export function VoiceInput({
       const samples = prepareSpeech(mono);
       if (!samples) return fail("silent");
       say("Transcribing with Groq…");
-      const ticket = await pass;
+      const grant = await pass;
       if (run !== serial.current) return;
-      if (needsVoicePass && !ticket) return fail("model");
+      if (grant.error) return fail(grant.error);
       const controller = new AbortController();
       pending.current = controller;
       timeout.current = window.setTimeout(() => controller.abort(), 8000);
@@ -128,10 +129,10 @@ export function VoiceInput({
           {
             method: "POST",
             headers: {
-              "Content-Type": "application/octet-stream",
-              ...(ticket ? { "X-Voice-Pass": ticket } : {}),
+              "Content-Type": "application/x-ima-adpcm",
+              "X-Voice-Pass": grant.ticket,
             },
-            body: pcm16(samples),
+            body: packSpeech(samples),
             signal: controller.signal,
           },
         );
