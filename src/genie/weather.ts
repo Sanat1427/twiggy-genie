@@ -1,3 +1,5 @@
+// Include Next fetch extensions before next-env.d.ts is generated on a clean checkout.
+import type {} from "next";
 import { cities } from "@/commerce/cities";
 
 export function weatherPick(temp: number, code: number) {

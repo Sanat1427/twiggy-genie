@@ -8,10 +8,11 @@ jobs:
     timeout-minutes: 20
     env:
       EVAL_RUN: submission
+      DATABASE_URL: file:${{ github.workspace }}/prisma/twiggy.db
       BASE_URL: http://127.0.0.1:3000
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -27,4 +28,3 @@ jobs:
           node --env-file=.env --import tsx scripts/adversarial.ts
           node --import tsx scripts/bench.ts guided
           node -e "const s=require('./evals/submission/guided.json').summary; if(s.violations || s.success<38 || s.completedOrSafelyHandled!==40) process.exit(1)"
-
