@@ -8,6 +8,32 @@ Order from a six-city catalogue using Genie or an MCP client. This competition d
 
 ![Genie desktop](docs/genie.png)
 
+## Test logins
+
+- **Guest** — Open [the live app](https://twiggy-genie-peach-xi.vercel.app) in a private window. Select **Restaurants**, choose Mumbai and browse. Guests can build a cart. Checkout prompts for an account.
+- **Customer** — Choose **Sign up**, select a city and diet, and use a unique test email such as `twiggy-<unique-suffix>@example.com` with a fresh password of at least eight characters. No email verification is required for this demo. Open a second private browser session and use **Log in** with the same credentials to verify persistence. Use a different email for a second group member. There is no shared test account, so reviewers keep separate orders and preferences.
+- **Automated evaluator** — [Request a fresh bearer token](#test-identity-and-mcp-inspector). No browser account or provider key is needed. The evaluation profile retains its supplied budget even though the web app uses an optional budget for today.
+
+## Feature status
+
+| Area | Status and limits |
+|---|---|
+| M1–M2 · Accounts and commerce | Live. Six cities, 120 restaurants and 3,000 dishes. Delivery status is simulated. |
+| M3 · MCP | Live. Eight typed tools over Streamable HTTP. Each user needs a separate bearer token. |
+| M4–M5 · Genie and safety | Live. Follow-up edits, clarification and preview before checkout. Server checks diet, declared allergens, ownership, budget and confirmation. External clients must obtain human consent. |
+| M6 · Evaluations | [Recorded runs](#checks-and-evaluation) cover 40 intents per path and 100 adversarial cases. The standard score is 38/40 per path. Recovery results are separate. |
+| G1–G3 | Streaming replies, tool traces, order memory and live status updates with polling fallback. |
+| Extras | Voice input and read-aloud, common Hinglish requests, group checkout, meal-time and weather suggestions. Microphone permissions, provider quotas and browser speech support vary. |
+
+## AI usage log
+
+| Stage | AI assistance | Verification |
+|---|---|---|
+| Design and implementation | OpenAI Codex helped plan and implement the Next.js UI, commerce API, MCP tools, checkout checks and deployment configuration. | [Architecture](ARCHITECTURE.md), [source history](https://github.com/Sanat1427/twiggy-genie/commits/main/) and [tests](tests). |
+| Debugging and evaluation | Codex helped investigate failed intents, allergen retention on swaps, microphone latency and draft handling. It also assisted with test generation and documentation. | [Evaluation reports](evals/submission), browser tests and synthetic speech checks. The original intent dataset is unchanged. |
+| Runtime chat | Gemini interprets requests first, Groq handles fallback, and guided ordering works without either provider. Application code validates actions and owns checkout. | [Interpreter results and estimated costs](#results-by-interpreter). |
+| Runtime voice | Groq Whisper transcribes the recording into an editable draft. The user reviews it before sending. | Browser tests cover voice errors and draft preservation. Live synthetic checks do not establish accuracy for every accent or device. |
+
 ## Quick start
 
 Use Node 24 and npm. The original five data files belong in the repository root. If they are missing, run `python scripts/data.py` with Python 3 to fetch the [competition archive](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip). The script skips existing files. See the [dataset notes](data/README.md).
@@ -63,10 +89,12 @@ Leave both key fields empty to run guided mode locally. For model-assisted langu
 
 ## Test identity and MCP Inspector
 
+The PowerShell example targets the live deployment. For local testing, change `$base` to `http://127.0.0.1:3000`. Run the Inspector commands from the project directory after `npm ci`.
+
 Every POST creates a new, isolated user. Tokens expire in 24 hours. Use veg, jain, eggetarian or nonveg. Reuse the same token for the entire order.
 
 ```powershell
-$base = "http://127.0.0.1:3000"
+$base = "https://twiggy-genie-peach-xi.vercel.app"
 $profile = '{"city":"Pune","diet":"veg","allergens":["peanut"],"budget":500}'
 $token = (Invoke-RestMethod -Uri "$base/api/eval/token" -Method Post -ContentType "application/json" -Body $profile).token
 npx mcp-inspector --cli "$base/mcp" --method tools/list --strict --header "Authorization: Bearer $token"
@@ -168,7 +196,7 @@ Use EVAL_GAP_MS to set the pause between cases. Defaults are 6,000 ms for Gemini
 
 ## Single-deployment release
 
-1. Create a new public GitHub repository after unlock and push this project. The dataset, credentials, generated database and local browser artifacts stay out of Git.
+1. The [public repository](https://github.com/Sanat1427/twiggy-genie) contains the application and evaluation reports. The dataset, credentials, generated database and local browser artifacts stay out of Git.
 2. Provision an empty Neon Free database. Set DATABASE_URL to its PostgreSQL URL with TLS in the local environment. Stop the dev server when switching databases. Run `npm run setup` against that dedicated database. It syncs the schema and replaces only catalogue rows, so do this before inviting users. Keep the schema provider consistent between setup and deployment.
 3. Import the repository into one eligible Vercel project with Node 24. Set the same DATABASE_URL and optional free model keys as server-only variables. Set APP_ORIGIN to the exact HTTPS origin if required by a proxy. Use `npm run build`. The deployment requires PostgreSQL and never downloads the catalogue at runtime.
 4. Test the public root and /mcp from outside the deployment with a fresh token. Ensure platform login protection does not block evaluation. Check service quotas, usage and database availability before judging.

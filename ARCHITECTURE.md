@@ -19,6 +19,25 @@ flowchart TD
   SSE --> Browser
 ```
 
+## Data model
+
+The [Prisma schema](prisma/base.prisma) defines the following relationships.
+
+| Records | Relationship and purpose |
+|---|---|
+| User, Token | One user can hold multiple expiring sessions. The user also owns the profile, cart, chat state and version used to detect conflicting edits. |
+| Restaurant, Dish | Each dish belongs to one restaurant. The city index narrows searches before menu filtering. |
+| GroupCart, User | A user can belong to one active group. Each member keeps a personal cart. The host reviews the combined bill. |
+| Preview, Purchase | A user can have multiple expiring previews. A unique preview reference on each purchase prevents two receipts for the same approval. The saved receipt preserves prices and items. |
+| Attempt, Rate | Keyed records hold retry results and quota counters. Voice passes use a separate key prefix and are consumed once. |
+
+## Trade-offs
+
+- **One application and two database providers.** The shared schema keeps local SQLite setup simple and lets Vercel use Neon PostgreSQL. SQLite tests cannot reproduce every production concurrency or network condition.
+- **JSON cart and receipt fields.** A snapshot makes it straightforward to compare a preview with the current bill and preserve past orders. Reporting across individual line items requires parsing JSON.
+- **Stateless MCP and simulated delivery.** Independent authenticated HTTP calls work across serverless instances. Status is calculated from creation time, so a background worker is unnecessary. The displayed courier progress is a simulation.
+- **Guided fallback.** Ordering can continue during provider outages, with narrower language coverage. Voice input depends on Groq. Users can still type when transcription is unavailable.
+
 ## Ownership and persistence
 
 - [Sessions](src/auth/session.ts) use random opaque tokens with hashed storage and 24-hour expiry. Browser sessions use HttpOnly SameSite cookies. MCP requires bearer authorization. Guest users can browse and edit a personal cart. Commerce rejects both preview and placement without an account or an evaluation identity. Only the evaluation issuer creates reserved eval_ IDs, and these require bearer authentication. After login or signup, the service revalidates the guest cart before transferring it to an empty account cart, retires the guest token and requires a fresh checkout preview. Passwords use salted scrypt. Auth and evaluation routes use minute counters. Before wider public use, add managed abuse protection, cleanup of expired records and account recovery.
