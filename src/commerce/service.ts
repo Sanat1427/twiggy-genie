@@ -24,7 +24,7 @@ type Line = {
   shared: boolean;
   rules: Restrictions;
 };
-function activeRules(user: User) {
+export function activeRules(user: User) {
   return tighten(...(JSON.parse(user.cart) as Line[]).map((l) => l.rules));
 }
 export function timeline(o: Purchase) {

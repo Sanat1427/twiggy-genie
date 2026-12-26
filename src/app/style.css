@@ -1592,3 +1592,121 @@ article .row:last-child {
     grid-template-columns: 1fr;
   }
 }
+
+.local-picks {
+  min-width: 0;
+  margin-bottom: 18px;
+}
+.local-picks h2 {
+  gap: 7px;
+  line-height: 1.25;
+}
+.local-picks h2 svg {
+  color: #267754;
+  flex: none;
+}
+.local-picks .inline {
+  gap: 6px;
+  flex-shrink: 0;
+}
+.local-picks .inline button {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+}
+.local-picks small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.local-rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 12px 0 7px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #c7d9cb transparent;
+}
+.local-dish {
+  flex: 0 0 190px;
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 8px 10px 10px;
+  scroll-snap-align: start;
+}
+.local-photo {
+  position: relative;
+  margin: -2px -4px 8px;
+}
+.local-photo .dish-photo {
+  width: 100%;
+  height: 100px;
+  border-radius: 11px;
+  object-fit: cover;
+}
+.local-photo strong,
+.local-photo span {
+  position: absolute;
+  padding: 3px 6px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.local-photo strong {
+  top: 6px;
+  left: 6px;
+  background: var(--gold);
+}
+.local-photo span {
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: white;
+  background: #194733;
+}
+.local-dish h3,
+.local-dish .link {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.local-dish h3 {
+  font-size: 15px;
+}
+.local-dish .link {
+  display: block;
+  max-width: 100%;
+}
+.local-dish {
+  display: flex;
+  flex-direction: column;
+}
+.local-dish .link {
+  text-align: left;
+}
+.local-dish .row {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.local-dish .add {
+  font-size: 13px;
+  border-radius: 10px;
+}
+.explore-content .local-picks {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .local-picks h2 {
+    font-size: 17px;
+  }
+  .local-picks > .row {
+    gap: 4px;
+  }
+}

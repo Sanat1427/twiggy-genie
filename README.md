@@ -38,6 +38,12 @@ Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in 
 
 Once you confirm an order, Genie gives an estimated arrival time in IST based on the cart ETA. The live card shows the latest stage, time left, items, destination and total. The simulated courier moves faster than the real estimate. Cancellation and delivery end the countdown.
 
+## Trending near you
+
+Set a city to see a swipeable row on the Genie welcome screen or in Explore. Open a restaurant menu or add a dish directly to the cart. The feed filters closed venues, dietary restrictions, allergens, current cart limits and remaining budget. It considers distance from the delivery point (city centre when GPS is unavailable), ETA, rating and personal favourites from the last ten delivered orders. Reset order memory to forget earlier favourites.
+
+A Trending badge requires three distinct signed-in buyers of that listing in the same city in the last seven days. The sample covers up to 1,000 recent delivered, non-cancelled purchases across the service. Evaluation accounts are excluded from popularity. With insufficient local activity the row says “Picked for you”. GET /api/trending requires a session and returns dish cards without individual buyer details.
+
 ## Models and cost
 
 Leave both key fields empty to run guided mode locally. For model-assisted language parsing, set GEMINI_API_KEY and GROQ_API_KEY in the ignored .env and restart. Use only free accounts with billing disabled. The model names are configurable. Check available models on those accounts. Gemini runs first, then Groq if the request fails or the tool response is invalid, then guided mode. Each provider has a nine-second timeout. A rate limit or server error starts a short cooldown in that server instance. A model receives the request and brief clarification context. Do not type secrets or addresses into chat. Profile data belongs in Preferences.
@@ -79,7 +85,7 @@ The benchmark uses the supplied 40 rows (13 distinct prompt texts across profile
 
 ### Adversarial checks
 
-Local release checks passed all 28 Node tests and all eight Chrome tests, including desktop and phone widths and prerecorded English audio.
+Local release checks passed all 30 Node tests and all nine Chrome tests, including desktop and phone widths and prerecorded English audio.
 
 [100/100 passed](evals/submission/adversarial.json) in the separate [local regression suite](scripts/adversarial.ts). It includes 15 allergy cases, 15 cart edits and 10 each for diet, price and ETA, injection, consent, Hinglish, groups and unavailable inventory. These are deterministic service and guided chat checks. They do not estimate success on the judges’ hidden prompts. The [HTTP MCP tests](tests/live.test.ts) separately exercise schema discovery, isolation, atomic rollback, approval and replay.
 

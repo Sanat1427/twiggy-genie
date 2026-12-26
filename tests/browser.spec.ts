@@ -285,3 +285,33 @@ test("minimize Genie, filter the directory, open a menu and restore the draft", 
   await expect(input).toHaveValue("Dinner for two");
   await expect(page.locator(".cartbar")).toContainText("(1)");
 });
+
+test("local picks wait for a city, scroll on mobile and add to the live cart", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const base = process.env.BASE_URL || "http://127.0.0.1:3000";
+  await page.goto(base);
+  const picks = page.getByRole("region", { name: "Local dish picks" });
+  await expect(picks).toHaveCount(0);
+  await page.locator(".location").click();
+  await page.getByRole("button", { name: "Pune", exact: true }).click();
+  await expect(picks.getByRole("heading", { name: /in Pune/ })).toBeVisible({
+    timeout: 15000,
+  });
+  const tile = picks.locator(".local-dish").first();
+  await expect(tile).toContainText(/Veg.*km.*min/);
+  await page.screenshot({ path: "test-results/local-picks.png" });
+  await picks.getByLabel("Next dishes").click();
+  await expect
+    .poll(() => picks.locator(".local-rail").evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0);
+  await picks.getByLabel("Previous dishes").click();
+  await tile.locator(".add").click();
+  await expect(page.locator(".cartbar")).toContainText("(1)");
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await page.getByLabel("Minimize Genie").click();
+  await expect(page.locator(".explore-content .local-picks")).toBeVisible();
+});

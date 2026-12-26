@@ -1,3 +1,4 @@
+import { trending } from "@/commerce/trending";
 import { weather } from "@/genie/weather";
 import { auth, identity, origin, error, token } from "@/auth/session";
 import {
@@ -137,6 +138,8 @@ async function route(req: Request) {
               : "your location",
       });
     }
+    if (method === "GET" && path === "trending")
+      return send(await trending(id));
     if (method === "GET" && path === "weather") {
       const u = await db.user.findUniqueOrThrow({ where: { id } });
       return send({ pick: await weather(JSON.parse(u.profile).city) });

@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { AccountDialog } from "@/components/AccountDialog";
 import { DishPhoto } from "@/components/DishPhoto";
+import { Trending } from "@/components/Trending";
 import { VoiceInput } from "@/components/VoiceInput";
 import { Delivery } from "@/components/Delivery";
 import { arrivalTime } from "@/commerce/arrival";
@@ -246,6 +247,13 @@ export default function Home() {
     };
   }, [ready, cart.group, order?.order_id, order?.status]);
   useEffect(() => {
+    if (
+      !messages.length &&
+      (!order || ["DELIVERED", "CANCELLED"].includes(order.status))
+    ) {
+      bottom.current?.parentElement?.scrollTo({ top: 0 });
+      return;
+    }
     if (messages.at(-1)?.dishes?.length)
       latestReply.current?.scrollIntoView({ block: "start" });
     else bottom.current?.scrollIntoView({ block: "end" });
@@ -513,6 +521,21 @@ export default function Home() {
       await refresh();
     });
   const menu = (rid: string) => browse("All", rid, "");
+  const picks =
+    ready && p.city && !shared ? (
+      <Trending
+        key={JSON.stringify([
+          p,
+          cart.items,
+          cart.group,
+          cart.member_count,
+          order?.status,
+        ])}
+        busy={busy}
+        add={(d) => change(d)}
+        menu={menu}
+      />
+    ) : null;
   const venueList = directoryError ? (
     <p role="alert">{directoryError}</p>
   ) : !originLabel ? (
@@ -636,6 +659,7 @@ export default function Home() {
                       <Utensils size={16} /> Browse dishes
                     </button>
                   </div>
+                  {picks}
                   {venueList}
                 </>
               ) : (
@@ -702,6 +726,7 @@ export default function Home() {
                         I’ll find a meal that fits.
                       </p>
                     </div>
+                    {picks}
                     <div className="row">
                       <h2>Try asking</h2>
                       <button className="link" onClick={() => open("profile")}>
@@ -1265,6 +1290,8 @@ export default function Home() {
                         return;
                       try {
                         await api("memory/reset", {});
+                        preparing = undefined;
+                        setP(await session());
                         L([]);
                         M("");
                         E("Genie will only use new orders for My usual.");
