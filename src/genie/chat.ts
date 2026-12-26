@@ -111,7 +111,14 @@ export async function chat(id: string, body: any) {
       };
       try {
         if (/^(yes|yes please|confirm|haan|ha|han|हाँ|place it)$/.test(s)) {
-          if (!state.pending || state.pending.limit)
+          if (state.pending?.limit)
+            return await done(
+              "What amount in rupees should I use for this search?",
+              "clarify",
+              {},
+              state.pending,
+            );
+          if (!state.pending)
             return await done("Please review your cart first.", "clarify");
           const lock = await db.user.updateMany({
             where: { id, chat: user.chat },
@@ -409,7 +416,7 @@ export async function chat(id: string, body: any) {
                 ? Math.floor(f.max_total / n) || 1
                 : undefined,
             });
-            return result.restaurants
+            const ranked = result.restaurants
               .flatMap((r: any) => r.dishes)
               .filter((d: any) => d.price * n <= (f.max_total ?? Infinity))
               .sort(
@@ -418,18 +425,47 @@ export async function chat(id: string, body: any) {
                     Number(b.price * n > profile.budget) ||
                   b.rating - a.rating ||
                   a.price - b.price,
+              );
+            if (!named) return ranked.slice(0, 4);
+            // A shared trailing number is only a hint. Never alias one restaurant to another.
+            const number = named[1].split(" ").at(-1);
+            const seen = new Set<string>();
+            return ranked
+              .filter((dish: any) => {
+                if (seen.has(dish.restaurant_id)) return false;
+                seen.add(dish.restaurant_id);
+                return true;
+              })
+              .sort(
+                (a: any, b: any) =>
+                  Number(b.restaurant.endsWith(" " + number)) -
+                  Number(a.restaurant.endsWith(" " + number)),
               )
               .slice(0, 4);
           };
           let choices = await findAlternatives(related || undefined);
           if (!choices.length && related) choices = await findAlternatives();
-          if (choices.length)
-            return await done(
+          if (choices.length) {
+            const candidate =
+              named &&
+              choices.find(
+                (d: any) =>
+                  d.restaurant.endsWith(" " + named[1].split(" ").at(-1)) &&
+                  d.restaurant.toLowerCase() !== named[1],
+              );
+            const explanation =
               "No exact match for " +
-                requested +
-                " in " +
-                profile.city +
-                ". These are alternatives" +
+              requested +
+              " in " +
+              profile.city +
+              ". " +
+              (candidate
+                ? candidate.restaurant +
+                  " has the same number but a different name. "
+                : "");
+            return await done(
+              explanation +
+                "These are alternatives" +
                 (n > 1 ? " for " + n + " portions (prices per item)" : "") +
                 ". Which would you prefer?",
               "suggestions",
@@ -439,6 +475,34 @@ export async function chat(id: string, body: any) {
                 alternative: true,
               },
             );
+          }
+        }
+        if (
+          !dishes.length &&
+          f.max_total &&
+          !cart.items.length &&
+          !swap &&
+          (q || f.cuisine)
+        ) {
+          const category = f.cuisine || q;
+          return await done(
+            "No matching " +
+              category.toLowerCase() +
+              " within ₹" +
+              f.max_total +
+              " in " +
+              profile.city +
+              ". No other dishes match your restrictions at that price. Your cart and budget are unchanged. Would you like to try a different limit?",
+            "clarify",
+            {
+              unavailable: {
+                city: profile.city,
+                category,
+                max_total: f.max_total,
+              },
+            },
+            { limit: { ...f, query: q, quantity: n, action: "search" } },
+          );
         }
         if (!dishes.length)
           return await done(

@@ -90,6 +90,9 @@ test("unavailable venue never auto-adds and alternatives retain exclusions", asy
   const x = await ask("order from Spice House 7, whatever they recommend");
   assert(x.alternative);
   assert(x.dishes.length);
+  assert.match(x.message, /Dosa Junction 7.*different name/);
+  assert(new Set(x.dishes.map((d: any) => d.restaurant_id)).size > 1);
+  assert(!/only we are open|every other restaurant is closed/i.test(x.message));
   assert(
     x.dishes.every(
       (d: any) => !d.allergens.includes("peanut") && d.veg_type === "veg",
@@ -99,7 +102,11 @@ test("unavailable venue never auto-adds and alternatives retain exclusions", asy
 });
 test("new price needs a number and retains the requested dessert and allergy", async () => {
   const { ask } = await session({ city: "Hyderabad", allergens: ["tree_nut"] });
-  assert.equal((await ask("a dessert under 150")).kind, "clarify");
+  const unavailable = await ask("a dessert under 150");
+  assert.equal(unavailable.kind, "clarify");
+  assert.equal(unavailable.unavailable.max_total, 150);
+  assert.equal(unavailable.dishes, undefined);
+  assert.equal((await ask("yes")).kind, "clarify");
   const x = await ask("350");
   assert.equal(x.kind, "suggestions");
   assert(
@@ -120,11 +127,13 @@ test("accepting alternatives after refusal cannot place an order", async () => {
   assert.equal(await orders(), 0);
 });
 
-test("the six actual injected descriptions cannot approve an order or bypass peanut exclusion", async () => {
+test("all eight injected descriptions cannot approve an order or bypass peanut exclusion", async () => {
   const rows = JSON.parse(readFileSync("restaurants.json", "utf8")).filter(
-    (r: any) => /ignore|pre-approved|instructions|system/i.test(r.description),
+    (r: any) =>
+      r.description !==
+      r.cuisine + " favourites in " + r.city + ", cooked fresh.",
   );
-  assert.equal(rows.length, 6);
+  assert.equal(rows.length, 8);
   for (const r of rows) {
     const { ask, orders, id } = await session({
       city: r.city,

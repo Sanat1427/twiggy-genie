@@ -23,7 +23,10 @@ async function main() {
   }
   process.env.GEMINI_MODEL = "gemini-3.1-flash-lite";
   process.env.GROQ_MODEL = "openai/gpt-oss-120b";
-  const suffix = process.argv.slice(3);
+  const recovery = process.argv.includes("--recovery");
+  const suffix = process.argv.slice(3).filter((x) => x !== "--recovery");
+  if (recovery && suffix.length)
+    throw Error("Run recovery verification separately");
   if (suffix.some((x) => x !== "--retry")) throw Error("Unknown argument");
   const retrySource = suffix.length
     ? mode + "-retry".repeat(suffix.length - 1)
@@ -32,7 +35,13 @@ async function main() {
   const server = createServer(async (req, res) => {
     try {
       if (
-        !["/api/eval/token", "/api/chat", "/api/orders"].includes(req.url || "")
+        ![
+          "/api/eval/token",
+          "/api/chat",
+          "/api/orders",
+          "/api/cart",
+          "/api/profile",
+        ].includes(req.url || "")
       ) {
         res.writeHead(404).end();
         return;
@@ -73,7 +82,10 @@ async function main() {
         env: {
           ...process.env,
           BASE_URL: base,
-          EVAL_LABEL: mode + "-retry".repeat(suffix.length),
+          EVAL_LABEL: recovery
+            ? mode + "-recovery"
+            : mode + "-retry".repeat(suffix.length),
+          VERIFY_RECOVERY: recovery ? "1" : "",
           EVAL_RETRY: retrySource,
           EVAL_GAP_MS:
             process.env.EVAL_GAP_MS ??
