@@ -1,0 +1,63 @@
+# How Twiggy processes an order
+
+One Next.js application exposes an interactive UI, a commerce API and a stateless MCP endpoint. All three use the same database. See [the setup and eval results](README.md).
+
+```mermaid
+flowchart TD
+  Browser[Genie UI] --> Chat[Streaming chat route]
+  Chat --> Parser[Gemini / Groq / guided intent]
+  Chat --> Local[SDK in-memory client]
+  Local --> Tools[Eight MCP tools]
+  Remote[External assistant] --> HTTP[Bearer POST /mcp]
+  HTTP --> Tools
+  Browser --> API[Commerce routes]
+  API --> Handler[Validated tool handler]
+  Tools --> Handler
+  Handler --> Service[Commerce transaction]
+  Service --> DB[(Prisma database)]
+  DB --> SSE[Order and cart updates]
+  SSE --> Browser
+```
+
+## Ownership and persistence
+
+- [Sessions](src/auth/session.ts) use random opaque tokens with hashed storage and 24-hour expiry. Browser sessions use HttpOnly SameSite cookies. MCP requires bearer authorization. Passwords use salted scrypt. Auth and evaluation routes use minute counters. Before wider public use, add managed abuse protection, cleanup of expired records and account recovery.
+- [Schema](prisma/base.prisma) stores profile, cart, current conversational state and immutable receipts as JSON strings inside relational records. User versions protect cart updates. Token, order and approval lookups bind to the authenticated identity. All amounts are integer rupees, as supplied. Catalogue IDs stay unchanged. Local SQLite and hosted PostgreSQL use the same schema template.
+- [Seed](scripts/seed.ts) verifies counts and references and drops every restaurant description before persistence. No raw restaurant prose is fed to models. Dish and venue names are rendered as text. Menu labels describe declared allergens only. They cannot predict kitchen cross-contact.
+- [Catalogue rules](src/commerce/core.ts) use the profile city, is_open, dietary flags, exclusions and numeric filters. Jain requires both veg and jain_friendly. Eggetarian accepts veg and egg. Nonveg permits every declared type. Search ranks by restaurant rating and dish rating. Travel minutes equal the ceiling of great-circle kilometres times three, assuming 20 km/h. Add the slowest dish prep time. City coordinates are the fallback when no precise position is supplied. An address string alone does not geocode.
+
+## Internal API
+
+| Route | Purpose |
+|---|---|
+| POST /api/auth/signup, /api/auth/login, /api/auth/logout | Accounts and sessions |
+| POST /api/auth/guest, /api/eval/token | Isolated guest cookie or test bearer |
+| GET or PATCH /api/profile | Profile with optional lat and lng |
+| GET /api/restaurants, /api/restaurants/{id}/menu | Search and eligible menu |
+| POST /api/cart/items, GET /api/cart | Modify and read cart |
+| POST /api/orders/preview, POST /api/orders | Challenge and placement |
+| GET /api/orders, GET /api/orders/{id} | Recent orders and status |
+| POST /api/orders/{id}/cancel | Cancel before PREPARING |
+| POST /api/group | create, join, revoke or leave |
+| POST /api/chat | Newline-delimited tool, text and final result events |
+| GET /api/events | Reconnecting server-sent events for status and cart |
+
+## Ask, act and recover
+
+[Genie](src/genie/chat.ts) handles approval words and order operations in code. [Model adapters](src/genie/intent.ts) extract a typed request. A provider never receives a checkout capability or performs a write. Provider failover therefore occurs before mutations. Guided mode supports common requests, menu filters and explicit buttons. It is limited on unfamiliar wording. An ambiguous quantity without a unique target prompts a question. A requested swap revalidates the replacement before changing the cart. Reorder suggestions use the signed-in user's delivered items and recheck today's menu.
+
+The UI shows compact tool names and streams results. Only the current choice set, clarification context and pending challenge persist across requests. Full transcripts remain in browser memory. Users should preview again after reloading. Speech recognition writes to the composer for review. Meal prompts vary by India time.
+
+[External MCP](src/app/mcp/route.ts) creates a per-request SDK server. [Genie's SDK client](src/mcp/local.ts) connects to the same registrations through a linked transport, avoiding an authenticated network loop. [Tool contracts](src/mcp/tools.ts) validate structured results. The guided web controls call the same validated handlers over REST.
+
+## Why confirmation lives in code
+
+[Checkout](src/commerce/service.ts) issues a random challenge with a five-minute lifetime. Its digest, owner, stage and snapshot are stored server-side. The snapshot binds the bill to group membership and cart versions. A budget approval permits a single preview and never changes the profile. An ordinary preview creates the first checkout capability. Above ₹2,000 that capability can only mint a second challenge.
+
+Placement checks eligibility again, consumes the capability conditionally, writes one uniquely linked purchase and clears the affected carts in a serializable transaction. Edits, foreign users, expiration and replay fail. If a client loses the response after placement, check order history before trying again. The server can enforce this sequence. External assistants remain responsible for presenting the bill and obtaining actual human consent.
+
+Group invites use expiring hashed random links. Each user owns their lines. A shared item must satisfy all current members. The host owns the final order, destination and combined budget. Personal profiles are not included in group responses. Group changes invalidate prior previews. Simulated order stages advance every 45 seconds by default, calculated from persisted creation time. Change ORDER_STEP_SECONDS for demonstrations. Cancellation is terminal. Streams reconnect after short windows, with polling as fallback.
+
+## Design references
+
+[Swiggy MCP](https://github.com/Swiggy/swiggy-mcp-server-manifest) informed dish-first search, [Zomato MCP](https://github.com/Zomato/mcp-server-manifest) informed reorder prompts, [FitOrder](https://github.com/ayushhagarwal/fitorder-swiggy-mcp) informed substitution choices and [Vercel Chatbot](https://github.com/vercel/chatbot) informed inline results. Use [MCP Inspector](https://github.com/modelcontextprotocol/inspector) to reproduce client checks.

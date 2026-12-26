@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.vercel/
+*.db*
+*.tsbuildinfo
+*.log
+next-env.d.ts
+prisma/schema.prisma
+/dishes.*
+/restaurants.*
+/intents.json
+*.zip
+/test-results/

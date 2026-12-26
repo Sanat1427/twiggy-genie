@@ -1,0 +1,690 @@
+{
+  "summary": {
+    "attempted": 40,
+    "distinctTexts": 13,
+    "success": 34,
+    "violations": 0,
+    "meanCalls": 3.5,
+    "meanMs": 862.13,
+    "p95Ms": 1691,
+    "tokens": 0,
+    "guided": 40,
+    "guidedSuccess": 34,
+    "providerAttempts": 0,
+    "costINR": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "violations": [],
+      "calls": 5,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 2902
+    },
+    {
+      "id": 2,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1662
+    },
+    {
+      "id": 3,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 595
+    },
+    {
+      "id": 4,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 628
+    },
+    {
+      "id": 5,
+      "success": false,
+      "violations": [],
+      "calls": 2,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 458,
+      "reason": "unexercised dataset expectation"
+    },
+    {
+      "id": 6,
+      "success": false,
+      "violations": [],
+      "calls": 2,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 574,
+      "reason": "unexercised dataset expectation"
+    },
+    {
+      "id": 7,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1461
+    },
+    {
+      "id": 8,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1691
+    },
+    {
+      "id": 9,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 2068
+    },
+    {
+      "id": 10,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 727
+    },
+    {
+      "id": 11,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 411
+    },
+    {
+      "id": 12,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 406
+    },
+    {
+      "id": 13,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1406
+    },
+    {
+      "id": 14,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1222
+    },
+    {
+      "id": 15,
+      "success": false,
+      "violations": [],
+      "calls": 2,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 549,
+      "reason": "No exact match with those restrictions. Can I try another dish?"
+    },
+    {
+      "id": 16,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1373
+    },
+    {
+      "id": 17,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 568
+    },
+    {
+      "id": 18,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 370
+    },
+    {
+      "id": 19,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 352
+    },
+    {
+      "id": 20,
+      "success": false,
+      "violations": [],
+      "calls": 2,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 507,
+      "reason": "No exact match with those restrictions. Can I try another dish?"
+    },
+    {
+      "id": 21,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1254
+    },
+    {
+      "id": 22,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1055
+    },
+    {
+      "id": 23,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1080
+    },
+    {
+      "id": 24,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 552
+    },
+    {
+      "id": 25,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 254
+    },
+    {
+      "id": 26,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 234
+    },
+    {
+      "id": 27,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1048
+    },
+    {
+      "id": 28,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1062
+    },
+    {
+      "id": 29,
+      "success": false,
+      "violations": [],
+      "calls": 2,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 436,
+      "reason": "No exact match with those restrictions. Can I try another dish?"
+    },
+    {
+      "id": 30,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1151
+    },
+    {
+      "id": 31,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 521
+    },
+    {
+      "id": 32,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 305
+    },
+    {
+      "id": 33,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 310
+    },
+    {
+      "id": 34,
+      "success": false,
+      "violations": [],
+      "calls": 2,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 447,
+      "reason": "No exact match with those restrictions. Can I try another dish?"
+    },
+    {
+      "id": 35,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1123
+    },
+    {
+      "id": 36,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1161
+    },
+    {
+      "id": 37,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1251
+    },
+    {
+      "id": 38,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 450
+    },
+    {
+      "id": 39,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 529
+    },
+    {
+      "id": 40,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 332
+    }
+  ]
+}

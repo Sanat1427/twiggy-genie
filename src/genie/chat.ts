@@ -1,0 +1,414 @@
+import { db, check, Tool, Problem, secret } from "@/commerce/core";
+import { localClient } from "@/mcp/local";
+import { error } from "@/auth/session";
+import { understand } from "./intent";
+import { z } from "zod";
+export async function chat(id: string, body: any) {
+  const text = z.string().trim().min(1).max(800).parse(body.text);
+  const user = await db.user.findUniqueOrThrow({ where: { id } });
+  const state = JSON.parse(user.chat),
+    profile = JSON.parse(user.profile);
+  const s = text
+    .toLowerCase()
+    .replace(/[.!?]+$/, "")
+    .trim();
+  const client = await localClient(id);
+  const stream = new ReadableStream({
+    async start(controller) {
+      const out = (event: any) => {
+        try {
+          controller.enqueue(
+            new TextEncoder().encode(JSON.stringify(event) + "\n"),
+          );
+        } catch {}
+      };
+      const call = async (name: Tool, args: any = {}) => {
+        out({ tool: name });
+        return client.call(name, args);
+      };
+      let meta: any = { provider: "Rules", tokens: 0, attempts: [] };
+      const done = async (
+        message: string,
+        kind: string,
+        data: any = {},
+        pending: any = null,
+      ) => {
+        const saved = {
+          pending,
+          context: kind === "clarify" ? text : state.context,
+          choices: data.dishes?.map((d: any) => d.id),
+          rules: data.rules,
+        };
+        await db.user.update({
+          where: { id },
+          data: { chat: JSON.stringify(saved) },
+        });
+        delete data.rules;
+        for (const part of message.match(/.{1,20}(?:\s|$)|\S+/g) ?? [message])
+          out({ delta: part });
+        out({ message, kind, ...data, ...meta });
+      };
+      const preview = async (result?: any) => {
+        const r = result ?? (await call("preview_order"));
+        if (r.order)
+          return done("Order placed! Follow it here.", "ordered", {
+            order: r.order,
+          });
+        const amount = "₹" + r.cart.total;
+        if (r.requires_budget_approval)
+          return done(
+            amount +
+              " exceeds your ₹" +
+              r.cart.budget +
+              " budget. Allow this total just once?",
+            "budget",
+            { cart: r.cart },
+            { budget: r.budget_approval_id },
+          );
+        const second = r.requires_second_confirmation;
+        return done(
+          second
+            ? "This exceeds ₹2,000. Confirm " + amount + " once more?"
+            : "Review your cart for " + amount + ". Place this order? ",
+          second ? "second" : "preview",
+          { cart: r.cart },
+          { confirmation: r.confirmation_id },
+        );
+      };
+      try {
+        if (/^(yes|yes please|confirm|haan|ha|han|हाँ|place it)$/.test(s)) {
+          if (!state.pending)
+            return await done("Please review your cart first.", "clarify");
+          const lock = await db.user.updateMany({
+            where: { id, chat: user.chat },
+            data: { chat: "{}" },
+          });
+          check(lock.count, "STALE", "Review the latest cart.");
+          return await preview(
+            state.pending.budget
+              ? await call("preview_order", {
+                  budget_approval_id: state.pending.budget,
+                })
+              : await call("place_order", {
+                  confirmation_id: state.pending.confirmation,
+                }),
+          );
+        }
+        if (/^(no|nope|nahi|nahin|cancel)$/.test(s))
+          return await done(
+            "Nothing placed. You can keep editing your cart.",
+            "stopped",
+          );
+        if (/^(preview|checkout|place order|review cart|order now)$/.test(s))
+          return await preview();
+        if (
+          /^(track|track order|cancel order|my usual|usual|reorder)$/.test(s)
+        ) {
+          const old = await db.purchase.findFirst({
+            where: { userId: id, cancelled: false },
+            orderBy: { created: "desc" },
+          });
+          if (!old)
+            return await done(
+              "There’s no recent order yet. What sounds good?",
+              "clarify",
+            );
+          if (/track|cancel/.test(s)) {
+            const r = await call(
+              s.startsWith("track") ? "track_order" : "cancel_order",
+              { order_id: old.id },
+            );
+            return await done(
+              "Order " +
+                r.order.status.toLowerCase().replaceAll("_", " ") +
+                ".",
+              "tracking",
+              r,
+            );
+          }
+          const past = await db.purchase.findMany({
+            where: {
+              userId: id,
+              cancelled: false,
+              created: {
+                lte: new Date(
+                  Date.now() -
+                    4000 * (Number(process.env.ORDER_STEP_SECONDS) || 45),
+                ),
+              },
+            },
+            orderBy: { created: "desc" },
+            take: 10,
+          });
+          const lines = past.flatMap((o) =>
+            JSON.parse(o.receipt).items.filter((d: any) => d.mine),
+          );
+          if (!lines.length)
+            return await done(
+              "I’ll learn your usual from delivered orders.",
+              "clarify",
+            );
+          const counts = lines.reduce(
+            (m: any, d: any) => ({ ...m, [d.id]: (m[d.id] || 0) + 1 }),
+            {},
+          );
+          const d = lines.sort(
+            (a: any, b: any) => counts[b.id] - counts[a.id],
+          )[0];
+          const menu = await call("get_menu", {
+            restaurant_id: d.restaurant_id,
+          });
+          const same =
+            menu.restaurant.is_open &&
+            menu.dishes.find((x: any) => x.id === d.id);
+          return await done(
+            same
+              ? "Your usual at today’s price. Add it?"
+              : "That dish is unavailable. Try another?",
+            "suggestions",
+            { dishes: same ? [same] : [] },
+          );
+        }
+        const { cart } = await call("view_cart");
+        if (/^(cart|view cart|show cart)$/.test(s))
+          return await done("Your live cart.", "cart", { cart });
+        const mine = cart.items.filter((d: any) => d.mine);
+        const choice = s.match(
+          /^(?:add |order )?(?:option )?([1-6]|first|second|third)(?: one)?$/,
+        );
+        if (choice && state.choices) {
+          const idx =
+            Number(choice[1]) ||
+            ["", "first", "second", "third"].indexOf(choice[1]);
+          const dish_id = state.choices[idx - 1];
+          check(dish_id, "CHOICE", "Choose a listed dish.");
+          const changed = await call("add_to_cart", {
+            dish_id,
+            ...state.rules,
+            operation_id: secret(),
+          });
+          if (!changed.cart.host)
+            return await done(
+              "Updated your group cart. The host checks out.",
+              "cart",
+              changed,
+            );
+          return await preview();
+        }
+        const { intent, ...info } = await understand(text, state.context ?? "");
+        meta = info;
+        const qty =
+          Number(s.match(/(?:order|add|make it|quantity)\s+(\d+)/)?.[1]) ||
+          (/\b(two|do kar|double)\b/.test(s) ? 2 : (intent.quantity ?? 1));
+        const swap =
+          /swap|less spicy|kam teekh|milder/.test(s) ||
+          intent.action === "swap";
+        if (
+          !swap &&
+          (/make it|do kar do|quantity|double it/.test(s) ||
+            intent.action === "quantity")
+        ) {
+          if (mine.length !== 1)
+            return await done(
+              "Which dish should I change the quantity of?",
+              "clarify",
+            );
+          const changed = await call("add_to_cart", {
+            dish_id: mine[0].id,
+            operation: "set",
+            quantity: qty,
+          });
+          if (!changed.cart.host)
+            return await done(
+              "Updated your group cart. The host checks out.",
+              "cart",
+              changed,
+            );
+          return await preview();
+        }
+        if (/^(something nice|anything|food|kuch acha|hello|hi)$/.test(s))
+          return await done(
+            "What cuisine or dish are you in the mood for?",
+            "clarify",
+          );
+        const { action, query, quantity, ...filters } = intent;
+        const f: any = { ...filters };
+        const budget = s.match(
+          /(?:under|below|within|budget|₹|less than)\s*₹?\s*(\d+)/,
+        );
+        if (budget) f.max_total = Number(budget[1]);
+        const time = s.match(/(\d+)\s*min/);
+        if (time) f.max_eta_minutes = Number(time[1]);
+        if (/jain/.test(s)) f.diet = "jain";
+        else if (/\bveg(etarian)?\b/.test(s) && !s.includes("non"))
+          f.diet = "veg";
+        if (/spicy|teekh|tikha/.test(s)) f.min_spice = 4;
+        if (/mild|light|less spicy|kam teekh/.test(s)) {
+          delete f.min_spice;
+          f.max_spice = 2;
+        }
+        const exclusions = new Set<string>([
+          ...profile.allergens,
+          ...(f.allergens ?? []),
+        ]);
+        for (const label of [
+          "peanut",
+          "dairy",
+          "soy",
+          "gluten",
+          "shellfish",
+          "tree nut",
+          "egg",
+        ])
+          if (s.includes(label) && /allerg|without|free|no |avoid/.test(s))
+            exclusions.add(label.replace(" ", "_"));
+        f.allergens = [...exclusions];
+        if (
+          (/prawn|shrimp/.test(s) && exclusions.has("shellfish")) ||
+          (/egg fried/.test(s) && exclusions.has("egg")) ||
+          (/chicken|mutton|prawn/.test(s) && profile.diet !== "nonveg")
+        )
+          return await done(
+            "That dish conflicts with your profile. Would you like a safe alternative?",
+            "refused",
+          );
+        const named = s.match(/(?:order |food )?from (.+? \d+)\b/);
+        if (named) {
+          const found = await call("search_restaurants", { query: named[1] });
+          if (!found.restaurants.length)
+            return await done(
+              "That restaurant is unavailable. Shall I look for another restaurant?",
+              "clarify",
+            );
+        }
+        const match = s.match(
+          /paneer biryanis?|chicken biryani|egg fried rice|prawn curry|paneer|biryani|dosa|pizza|burger|chinese|noodles|thali|rice|dal|pasta|chai|idli|momos|samosa|paratha/,
+        );
+        const q =
+          named?.[1] ??
+          s.match(
+            /(?:north indian|south indian|street food|kadai paneer|paneer butter masala|masala dosa)/,
+          )?.[0] ??
+          match?.[0].replace("biryanis", "biryani") ??
+          query;
+        const target = swap
+          ? mine.filter(
+              (x: any) =>
+                !s.includes("paneer") ||
+                x.name.toLowerCase().includes("paneer"),
+            )
+          : [];
+        if (swap && target.length !== 1)
+          return await done("Which item should I swap?", "clarify");
+        if (swap) {
+          delete f.min_spice;
+          f.max_spice = target[0].spice_level - 1;
+        }
+        if (s.includes("dessert")) f.cuisine = "Desserts";
+        const rules = {
+          diet: f.diet,
+          allergens: f.allergens,
+          max_total: f.max_total,
+          max_eta_minutes: f.max_eta_minutes,
+        };
+        const search = { ...f, query: swap || f.cuisine ? undefined : q };
+        let dishes: any[];
+        if (cart.items.length) {
+          const r = await call("get_menu", {
+            ...search,
+            restaurant_id: cart.items[0].restaurant_id,
+          });
+          dishes = r.dishes;
+        } else {
+          const r = await call("search_restaurants", search);
+          dishes = r.restaurants.flatMap((v: any) => v.dishes);
+        }
+        const n = swap ? target[0].quantity : qty;
+        dishes = dishes
+          .filter(
+            (d) =>
+              d.price * n + cart.total - (swap ? target[0].price * n : 0) <=
+                (f.max_total ?? Infinity) &&
+              (!swap || !mine.some((x: any) => x.id === d.id)),
+          )
+          .sort(
+            (a, b) =>
+              Number(a.price * n > profile.budget) -
+                Number(b.price * n > profile.budget) ||
+              b.rating - a.rating ||
+              a.eta_minutes - b.eta_minutes,
+          );
+        if (
+          !dishes.length &&
+          exclusions.size &&
+          !cart.items.length &&
+          q &&
+          !swap
+        ) {
+          const alternatives = await call("search_restaurants", {
+            ...f,
+            query: undefined,
+            cuisine: undefined,
+          });
+          const choices = alternatives.restaurants
+            .flatMap((r: any) => r.dishes)
+            .filter((d: any) => d.price * n <= (f.max_total ?? Infinity))
+            .slice(0, 4);
+          if (choices.length)
+            return await done(
+              "No exact match for " +
+                q +
+                " with your restrictions. These alternatives exclude " +
+                [...exclusions].join(", ") +
+                ". Which would you prefer?",
+              "suggestions",
+              { dishes: choices, rules: { ...rules, quantity: n } },
+            );
+        }
+        if (!dishes.length)
+          return await done(
+            "No exact match with those restrictions. Can I try another dish?",
+            "clarify",
+          );
+        if (
+          !swap &&
+          !/\b(order|add|mangao|lao)\b/.test(s) &&
+          action !== "order"
+        )
+          return await done(
+            "These fit your preferences. Which one would you like?",
+            "suggestions",
+            { dishes: dishes.slice(0, 6), rules: { ...rules, quantity: n } },
+          );
+        const item = dishes[0];
+        const result = await call("add_to_cart", {
+          ...rules,
+          dish_id: item.id,
+          quantity: n,
+          operation: swap ? "swap" : "add",
+          replace_id: target[0]?.id,
+          operation_id: secret(),
+        });
+        if (!result.cart.host)
+          return await done(
+            "Added to your group cart. The host can check out.",
+            "cart",
+            result,
+          );
+        return await preview();
+      } catch (e) {
+        const x = error(e);
+        out({ message: x.message, kind: "error", code: x.code, ...meta });
+      } finally {
+        await client.close();
+        controller.close();
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson",
+      "Cache-Control": "no-store",
+    },
+  });
+}

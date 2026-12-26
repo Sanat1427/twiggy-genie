@@ -1,0 +1,167 @@
+import { auth, identity, origin, error, token } from "@/auth/session";
+import { db, hash, check, profile, Tool } from "@/commerce/core";
+import { groupAction, timeline } from "@/commerce/service";
+import { invoke } from "@/mcp/tools";
+import { NextResponse } from "next/server";
+import { chat } from "@/genie/chat";
+export const dynamic = "force-dynamic";
+async function route(req: Request) {
+  try {
+    origin(req);
+    const url = new URL(req.url),
+      path = url.pathname.slice(5),
+      method = req.method;
+    let a: any = Object.fromEntries(url.searchParams);
+    if (method !== "GET") {
+      const body = await req.text();
+      check(body.length < 32000, "SIZE", "Request too large.");
+      if (body) {
+        check(
+          req.headers.get("content-type")?.includes("application/json"),
+          "FORMAT",
+          "Expected JSON.",
+        );
+        try {
+          a = JSON.parse(body);
+        } catch {
+          check(false, "FORMAT", "Invalid JSON.");
+        }
+      }
+    } else
+      for (const k of Object.keys(a)) {
+        if (
+          [
+            "min_rating",
+            "max_price",
+            "max_total",
+            "min_spice",
+            "max_spice",
+            "max_eta_minutes",
+            "limit",
+          ].includes(k)
+        )
+          a[k] = Number(a[k]);
+        if (k === "veg") a[k] = a[k] === "true";
+        if (k === "allergens") a[k] = a[k].split(",");
+      }
+    if (
+      method === "POST" &&
+      ["auth/guest", "auth/signup", "auth/login", "eval/token"].includes(path)
+    )
+      return await auth(req, path, a);
+    const id = await identity(req);
+    const send = (x: any) =>
+      NextResponse.json(x, {
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    if (method === "POST" && path === "auth/logout") {
+      await db.token.deleteMany({ where: { digest: hash(token(req)!) } });
+      const res = send({ ok: true });
+      res.cookies.delete("twiggy");
+      return res;
+    }
+    if (path === "profile") {
+      const u = await db.user.findUniqueOrThrow({ where: { id } });
+      if (method === "PATCH") {
+        check(
+          !u.groupId && u.cart === "[]",
+          "CART",
+          "Leave the group and empty your cart before changing your profile.",
+        );
+        const updated = { ...JSON.parse(u.profile), ...a };
+        if (updated.lat === null && updated.lng === null) {
+          delete updated.lat;
+          delete updated.lng;
+        }
+        const p = profile.parse(updated);
+        await db.user.update({
+          where: { id, version: u.version },
+          data: {
+            profile: JSON.stringify(p),
+            version: { increment: 1 },
+            chat: "{}",
+          },
+        });
+        return send(p);
+      }
+      return send({ ...JSON.parse(u.profile), email: u.email });
+    }
+    if (method === "POST" && path === "group")
+      return send(await groupAction(id, a.action, a.invite));
+    if (method === "POST" && path === "chat") return await chat(id, a);
+    if (method === "GET" && path === "orders")
+      return send({
+        orders: (
+          await db.purchase.findMany({
+            where: { userId: id },
+            orderBy: { created: "desc" },
+            take: 12,
+          })
+        ).map(timeline),
+      });
+    if (method === "GET" && path === "events") {
+      const stream = new ReadableStream({
+        async start(controller) {
+          let prev = "";
+          try {
+            for (let i = 0; i < 15 && !req.signal.aborted; i++) {
+              const order = await db.purchase.findFirst({
+                where: { userId: id },
+                orderBy: { created: "desc" },
+              });
+              const data = JSON.stringify({
+                order: order ? timeline(order) : null,
+                cart: (await invoke(id, "view_cart", {})).cart,
+              });
+              if (prev !== data) {
+                controller.enqueue(
+                  new TextEncoder().encode("data: " + data + "\n\n"),
+                );
+                prev = data;
+              }
+              await new Promise((r) => setTimeout(r, 2000));
+            }
+          } catch {
+          } finally {
+            try {
+              controller.close();
+            } catch {}
+          }
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+    const map: Record<string, Tool> = {
+      "GET restaurants": "search_restaurants",
+      "GET cart": "view_cart",
+      "POST cart/items": "add_to_cart",
+      "POST orders/preview": "preview_order",
+      "POST orders": "place_order",
+    };
+    let name = map[method + " " + path];
+    const parts = path.split("/");
+    if (method === "GET" && /^restaurants\/R\d{3}\/menu$/.test(path)) {
+      name = "get_menu";
+      a.restaurant_id = parts[1];
+    }
+    if (method === "GET" && /^orders\/[^/]+$/.test(path)) {
+      name = "track_order";
+      a.order_id = parts[1];
+    }
+    if (method === "POST" && /^orders\/[^/]+\/cancel$/.test(path)) {
+      name = "cancel_order";
+      a.order_id = parts[1];
+    }
+    check(name, "NOT_FOUND", "Unknown route.", 404);
+    return send(await invoke(id, name, a));
+  } catch (e) {
+    const x = error(e);
+    return NextResponse.json(x, { status: x.status });
+  }
+}
+export { route as GET, route as POST, route as PATCH };

@@ -1,0 +1,42 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "description": "India AI Open, Round 2, AI Engineer (Build). Seed your Twiggy Commerce API from these files.",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "node scripts/schema.mjs && next build --webpack",
+    "start": "next start",
+    "setup": "node scripts/schema.mjs && prisma db push --skip-generate && tsx scripts/seed.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "eval": "tsx scripts/eval.ts",
+    "check": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "dependencies": {
+    "@ai-sdk/google": "^3.0.156",
+    "@ai-sdk/groq": "^3.0.86",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@prisma/client": "^6.19.3",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "ai": "^6.0.353",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "prettier": "^3.10.3",
+    "prisma": "^6.19.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "devDependencies": {
+    "@modelcontextprotocol/inspector": "^2.13.0",
+    "@playwright/test": "^1.66.1"
+  }
+}

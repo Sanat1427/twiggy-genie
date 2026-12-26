@@ -1,0 +1,80 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "sqlite"
+ url = env("DATABASE_URL")
+}
+model User {
+ id String @id @default(uuid())
+ email String? @unique
+ password String?
+ profile String
+ cart String @default("[]")
+ version Int @default(0)
+ chat String @default("{}")
+ groupId String?
+ group GroupCart? @relation(fields:[groupId],references:[id])
+ tokens Token[]
+ orders Purchase[]
+ previews Preview[]
+ created DateTime @default(now())
+ @@index([groupId])
+}
+model Token {
+ digest String @id
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ expires DateTime
+}
+model GroupCart {
+ id String @id @default(uuid())
+ host String
+ invite String @unique
+ version Int @default(0)
+ expires DateTime
+ members User[]
+}
+model Preview {
+ digest String @id
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ snapshot String
+ stage String
+ expires DateTime
+ used Boolean @default(false)
+ @@index([userId])
+}
+model Purchase {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ preview String @unique
+ receipt String
+ created DateTime @default(now())
+ cancelled Boolean @default(false)
+ @@index([userId,created])
+}
+model Restaurant {
+ id String @id
+ city String
+ data String
+ dishes Dish[]
+ @@index([city])
+}
+model Dish {
+ id String @id
+ restaurantId String
+ restaurant Restaurant @relation(fields:[restaurantId],references:[id])
+ data String
+ @@index([restaurantId])
+}
+model Attempt {
+ key String @id
+ result String
+ created DateTime @default(now())
+}
+model Rate {
+ key String @id
+ count Int
+}
