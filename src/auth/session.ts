@@ -102,7 +102,7 @@ export async function auth(req: Request, path: string, a: any) {
       await db.user.create({
         data: {
           id: path === "eval/token" ? "eval_" + secret() : undefined,
-          profile: JSON.stringify(profile.parse(a)),
+          profile: JSON.stringify(profile.parse({ ...a, saved: undefined })),
         },
       })
     ).id;
@@ -122,7 +122,7 @@ export async function auth(req: Request, path: string, a: any) {
           data: {
             email,
             password: salt + ":" + (await derive(pw, salt)).toString("hex"),
-            profile: JSON.stringify(profile.parse(a)),
+            profile: JSON.stringify(profile.parse({ ...a, saved: undefined })),
           },
         })
       ).id;
@@ -152,6 +152,16 @@ export async function auth(req: Request, path: string, a: any) {
           include: { user: true },
         });
         if (prior && prior.expires > new Date() && !canOrder(prior.user)) {
+          const guest = profile.parse(JSON.parse(prior.user.profile));
+          if (guest.saved?.length) {
+            const account = await t.user.findUniqueOrThrow({ where: { id } });
+            const p = profile.parse(JSON.parse(account.profile));
+            p.saved = [...new Set([...(p.saved ?? []), ...guest.saved])];
+            await t.user.update({
+              where: { id, profile: account.profile },
+              data: { profile: JSON.stringify(p) },
+            });
+          }
           warning = await carryGuestCart(t, prior.userId, id);
           await t.token.deleteMany({ where: { userId: prior.userId } });
         }

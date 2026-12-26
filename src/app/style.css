@@ -1367,7 +1367,7 @@ article .row:last-child {
   gap: 12px;
 }
 .city-grid button,
-.venue-grid button,
+.venue-grid .venue-open,
 .venue-search {
   display: flex;
   align-items: center;
@@ -1380,18 +1380,18 @@ article .row:last-child {
 }
 .city-grid button:hover,
 .city-grid [aria-pressed="true"],
-.venue-grid button:enabled:hover {
+.venue-grid .venue-open:enabled:hover {
   background: var(--mint);
   border-color: #87b497;
 }
-.venue-grid button:disabled {
+.venue-grid .venue-open:disabled {
   opacity: 0.62;
   cursor: not-allowed;
 }
 .menu-tabs .link {
   margin-left: auto;
 }
-.venue-grid button {
+.venue-grid .venue-open {
   padding: 10px;
   gap: 14px;
   min-width: 0;
@@ -1707,6 +1707,204 @@ article .row:last-child {
     font-size: 17px;
   }
   .local-picks > .row {
+    gap: 4px;
+  }
+}
+
+/* Saved items and conversation controls */
+.venue-card {
+  position: relative;
+  min-width: 0;
+}
+.venue-grid .venue-open {
+  width: 100%;
+  height: 100%;
+}
+.heart-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #fffc;
+  color: var(--ink);
+  box-shadow: 0 2px 7px #14281f30;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  z-index: 1;
+  backdrop-filter: blur(6px);
+}
+.venue-card .heart-toggle {
+  top: 16px;
+  left: 16px;
+}
+.heart-toggle[aria-pressed="true"],
+.heart-toggle:hover {
+  color: #c03351;
+  background: #fff1f4;
+}
+.saved-nav svg {
+  color: #bd3550;
+}
+.modal.favourites {
+  width: min(850px, 95vw);
+}
+.saved-tabs {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.saved-empty {
+  padding: 32px 12px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  background: #faf8f2;
+  border-radius: 18px;
+}
+.saved-empty > svg {
+  color: #c03351;
+}
+.chat-actions {
+  display: flex;
+  gap: 18px;
+  margin: 0 0 9px 5px;
+}
+.chat-reset {
+  color: #49695c;
+  font-size: 12px;
+  gap: 5px;
+}
+.chathead {
+  background: linear-gradient(110deg, #f3faf3, #fff 70%);
+  border-radius: 24px 24px 0 0;
+}
+.genie {
+  background: linear-gradient(140deg, #2a735b, #15382d);
+  box-shadow: 0 3px 8px #193c3322;
+}
+.genie-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #276349;
+  margin-bottom: 5px;
+}
+.genie-tag svg {
+  color: #a56b10;
+}
+.reply > p {
+  background: #f0f6ee;
+  border-radius: 4px 18px 18px;
+  padding: 11px 15px;
+  width: fit-content;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reply details {
+  font-size: 12px;
+}
+.hero {
+  background:
+    radial-gradient(circle at 88% 30%, #ffefac88, transparent 42%),
+    linear-gradient(120deg, #ffda75, #ffcc63);
+}
+.compose:focus-within {
+  box-shadow: 0 0 0 3px #2677541a;
+}
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: #537363;
+  padding: 10px 0;
+}
+.thinking span {
+  width: 5px;
+  height: 5px;
+  background: #478763;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thinking span {
+    animation: pulse-dot 1.2s infinite ease-in-out;
+  }
+  .thinking span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .thinking span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .heart-toggle[aria-pressed="true"] svg {
+    animation: heart-pop 0.26s ease-out;
+  }
+  .reply,
+  .user {
+    animation: reply-in 0.22s ease-out;
+  }
+}
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.3;
+    transform: translateY(-3px);
+  }
+}
+@keyframes heart-pop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+@keyframes reply-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 1000px) {
+  .bar .nav span {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  .bar {
+    gap: 7px;
+  }
+  .bar .location {
+    padding-left: 0;
+    gap: 1px;
+  }
+  .bar .nav svg {
+    width: 18px;
+  }
+  .bar .entry-actions {
+    gap: 7px;
+  }
+  .bar .entry-signup {
+    padding: 7px 9px;
+  }
+  .bar .brand {
+    gap: 4px;
+  }
+  .bar .location,
+  .bar .entry-signup,
+  .bar .entry-login {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 374px) {
+  .bar .brand span,
+  .bar .location svg {
+    display: none;
+  }
+  .bar {
+    gap: 5px;
+  }
+  .bar .location {
+    font-size: 11px;
+  }
+  .bar .entry-actions {
     gap: 4px;
   }
 }

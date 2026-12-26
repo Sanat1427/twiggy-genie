@@ -8,8 +8,13 @@ import {
   profile,
   Tool,
   restaurantSummary,
+  savedId,
+  fits,
+  eta,
+  type Dish,
+  type Venue,
 } from "@/commerce/core";
-import { groupAction, timeline } from "@/commerce/service";
+import { activeRules, groupAction, timeline } from "@/commerce/service";
 import { invoke } from "@/mcp/tools";
 import { NextResponse } from "next/server";
 import { chat } from "@/genie/chat";
@@ -87,10 +92,55 @@ async function route(req: Request) {
       res.cookies.delete("twiggy");
       return res;
     }
-    if (method === "GET" && path === "restaurants/directory") {
+    if (method === "POST" && path === "chat/reset") {
+      await db.user.update({ where: { id }, data: { chat: "{}" } });
+      return send({ ok: true });
+    }
+    if (method === "POST" && path === "favourites") {
+      const key = savedId.parse(a.id);
+      check(typeof a.saved === "boolean", "INPUT", "Choose save or remove.");
+      const user = await db.user.findUniqueOrThrow({ where: { id } });
+      const p = profile.parse(JSON.parse(user.profile));
+      const saved = new Set(p.saved);
+      if (a.saved) {
+        const venue = key.startsWith("D")
+          ? (
+              await db.dish.findUnique({
+                where: { id: key },
+                select: { restaurant: { select: { city: true } } },
+              })
+            )?.restaurant
+          : await db.restaurant.findUnique({
+              where: { id: key },
+              select: { city: true },
+            });
+        check(venue?.city === p.city, "CITY", "Select a listing in your city.");
+        saved.add(key);
+      } else saved.delete(key);
+      p.saved = [...saved];
+      const change = await db.user.updateMany({
+        where: { id, profile: user.profile },
+        data: { profile: JSON.stringify(p) },
+      });
+      check(
+        change.count === 1,
+        "CONFLICT",
+        "Your saved items changed. Refresh and try again.",
+        409,
+      );
+      return send({ saved: p.saved });
+    }
+    if (
+      method === "GET" &&
+      (path === "restaurants/directory" || path === "favourites")
+    ) {
       const user = await db.user.findUniqueOrThrow({
         where: { id },
-        select: { profile: true, group: { select: { host: true } } },
+        select: {
+          profile: true,
+          cart: true,
+          group: { select: { host: true } },
+        },
       });
       const customer = profile.parse(JSON.parse(user.profile));
       const destination = user.group
@@ -128,6 +178,35 @@ async function route(req: Request) {
             b.rating - a.rating ||
             a.name.localeCompare(b.name),
         );
+      if (path === "favourites") {
+        const saved = new Set(customer.saved);
+        const rules = activeRules(user);
+        const dishes = rows.flatMap((row) => {
+          const r: Venue = JSON.parse(row.data);
+          return row.dishes.flatMap((entry) => {
+            const d: Dish = JSON.parse(entry.data);
+            if (!saved.has(d.id)) return [];
+            const unavailable = !r.is_open
+              ? "Closed"
+              : !fits(d, r, deliveryProfile, rules)
+                ? "Outside preferences"
+                : undefined;
+            return [
+              {
+                ...d,
+                restaurant: r.name,
+                eta_minutes: eta(r, d, deliveryProfile),
+                unavailable,
+              },
+            ];
+          });
+        });
+        return send({
+          dishes,
+          restaurants: restaurants.filter((r) => saved.has(r.id)),
+          city: customer.city,
+        });
+      }
       return send({
         restaurants,
         origin:
@@ -147,7 +226,7 @@ async function route(req: Request) {
     if (method === "POST" && path === "memory/reset") {
       const u = await db.user.findUniqueOrThrow({ where: { id } });
       await db.user.update({
-        where: { id, version: u.version },
+        where: { id, version: u.version, profile: u.profile },
         data: {
           profile: JSON.stringify({
             ...JSON.parse(u.profile),
@@ -170,6 +249,7 @@ async function route(req: Request) {
         const updated = {
           ...JSON.parse(u.profile),
           ...a,
+          saved: JSON.parse(u.profile).saved,
           memorySince: JSON.parse(u.profile).memorySince,
         };
         if (updated.lat === null && updated.lng === null) {
@@ -178,7 +258,7 @@ async function route(req: Request) {
         }
         const p = profile.parse(updated);
         await db.user.update({
-          where: { id, version: u.version },
+          where: { id, version: u.version, profile: u.profile },
           data: {
             profile: JSON.stringify(p),
             version: { increment: 1 },

@@ -38,6 +38,12 @@ Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in 
 
 Once you confirm an order, Genie gives an estimated arrival time in IST based on the cart ETA. The live card shows the latest stage, time left, items, destination and total. The simulated courier moves faster than the real estimate. Cancellation and delivery end the countdown.
 
+## Favourites and chat
+
+Tap the heart on a dish or restaurant to save it. Open **Favourites** in the header for separate Dishes and Restaurants tabs in your delivery city. Guest saves transfer on sign-in or sign-up. Account favourites persist across devices. Changing cities hides other cities’ saves until you return. Closed or incompatible saved dishes remain removable with ordering disabled.
+
+Eligible saved dishes and restaurants get priority in the home feed and influence Genie’s matching suggestions. Diet, allergy, price and delivery checks still apply. Resetting order memory keeps explicit favourites. Select **New chat** to clear the conversation and its pending confirmation while keeping your cart and favourites. Active deliveries stay visible. Finished deliveries leave the tracker on the next request, fresh chat or reload and remain in Orders.
+
 ## Trending near you
 
 Set a city to see a swipeable row on the Genie welcome screen or in Explore. Open a restaurant menu or add a dish directly to the cart. The feed filters closed venues, dietary restrictions, allergens, current cart limits and remaining budget. It considers distance from the delivery point (city centre when GPS is unavailable), ETA, rating and personal favourites from the last ten delivered orders. Reset order memory to forget earlier favourites.
@@ -85,7 +91,7 @@ The benchmark uses the supplied 40 rows (13 distinct prompt texts across profile
 
 ### Adversarial checks
 
-Local release checks passed all 30 Node tests and all nine Chrome tests, including desktop and phone widths and prerecorded English audio.
+Local release checks passed all 31 Node tests and all 11 Chrome tests, including desktop and phone widths and prerecorded English audio.
 
 [100/100 passed](evals/submission/adversarial.json) in the separate [local regression suite](scripts/adversarial.ts). It includes 15 allergy cases, 15 cart edits and 10 each for diet, price and ETA, injection, consent, Hinglish, groups and unavailable inventory. These are deterministic service and guided chat checks. They do not estimate success on the judges’ hidden prompts. The [HTTP MCP tests](tests/live.test.ts) separately exercise schema discovery, isolation, atomic rollback, approval and replay.
 
@@ -124,7 +130,7 @@ Run `node --import tsx scripts/bench.ts guided --recovery` against seeded local 
 
 ### Reproduce
 
-Use a disposable seeded SQLite database and local Node 24. Run setup first. The tests create synthetic users and orders. Keep keys empty for deterministic browser checks. Run the following with the local app started for HTTP tests. Chrome is required for browser checks.
+Use a disposable seeded SQLite database and local Node 24. Run setup first. The tests create synthetic users and orders. Keep keys empty for deterministic browser checks. Run the following with the local app started for HTTP tests. Chrome is required for browser checks. Set ORDER_STEP_SECONDS=4 for both the local server and Playwright to include the accelerated delivery regression.
 
 ```sh
 npm run check

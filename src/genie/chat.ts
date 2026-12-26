@@ -495,6 +495,9 @@ export async function chat(id: string, body: any) {
             .flatMap((v: any) => v.dishes);
         }
         const n = swap ? target[0].quantity : qty;
+        const hearts = new Set<string>(profile.saved);
+        const preference = (d: { id: string; restaurant_id: string }) =>
+          Number(hearts.has(d.id)) * 2 + Number(hearts.has(d.restaurant_id));
         dishes = dishes
           .filter(
             (d) =>
@@ -506,6 +509,7 @@ export async function chat(id: string, body: any) {
             (a, b) =>
               Number(a.price * n > profile.budget) -
                 Number(b.price * n > profile.budget) ||
+              preference(b) - preference(a) ||
               b.rating - a.rating ||
               a.eta_minutes - b.eta_minutes,
           );

@@ -2,6 +2,8 @@
 import { useEffect, useState, useRef } from "react";
 import {
   Sparkles,
+  Heart,
+  MessageSquarePlus,
   MapPin,
   ChevronDown,
   ArrowUp,
@@ -30,6 +32,7 @@ import {
 } from "lucide-react";
 import { AccountDialog } from "@/components/AccountDialog";
 import { DishPhoto } from "@/components/DishPhoto";
+import { Favourite, FavouritesContext } from "@/components/Favourite";
 import { Trending } from "@/components/Trending";
 import { VoiceInput } from "@/components/VoiceInput";
 import { Delivery } from "@/components/Delivery";
@@ -37,7 +40,11 @@ import { arrivalTime } from "@/commerce/arrival";
 import { Bowl } from "@/components/Bowl";
 
 import { CityPicker } from "@/components/CityPicker";
-import { RestaurantList, defaultFilters } from "@/components/RestaurantList";
+import {
+  RestaurantGrid,
+  RestaurantList,
+  defaultFilters,
+} from "@/components/RestaurantList";
 import { locateCity, cities } from "@/commerce/cities";
 
 const initial = {
@@ -89,6 +96,7 @@ function Cards({ items, add, menu, busy }: any) {
         <article key={d.id}>
           <div className="dish-frame">
             <DishPhoto name={d.name} />
+            <Favourite id={d.id} name={d.name} />
             <span>Illustrative</span>
           </div>
           <div className="row">
@@ -113,8 +121,16 @@ function Cards({ items, add, menu, busy }: any) {
           </small>
           <div className="row">
             <b>₹{d.price}</b>
-            <button className="add" disabled={busy} onClick={() => add(d)}>
-              Add <Plus size={15} />
+            <button
+              className="add"
+              disabled={busy || !!d.unavailable}
+              onClick={() => add(d)}
+            >
+              {d.unavailable || (
+                <>
+                  Add <Plus size={15} />
+                </>
+              )}
             </button>
           </div>
         </article>
@@ -147,6 +163,9 @@ export default function Home() {
     [query, Q] = useState(""),
     [cap, A] = useState(""),
     [eta, H] = useState(""),
+    [savedList, setSavedList] = useState<any>(null),
+    [savedTab, setSavedTab] = useState("dishes"),
+    [receiptId, setReceiptId] = useState(""),
     [history, Y] = useState<any[]>([]),
     [link, I] = useState(""),
     [voiceLanguage, setLanguage] = useState("english"),
@@ -214,6 +233,11 @@ export default function Home() {
         if (!a.city) return;
         const orders = await api("orders");
         O(orders.orders[0]);
+        if (
+          orders.orders[0] &&
+          !["DELIVERED", "CANCELLED"].includes(orders.orders[0].status)
+        )
+          setReceiptId(orders.orders[0].order_id);
       })
       .catch(err);
     return () => {
@@ -277,6 +301,7 @@ export default function Home() {
     C(loaded.cart);
     O(purchases.orders[0]);
     L([]);
+    setReceiptId("");
     M("");
     D(false);
     if (result.notice) {
@@ -319,6 +344,7 @@ export default function Home() {
       T(raw);
       return askCity("chat");
     }
+    setReceiptId("");
     minimize(false);
     T("");
     D(false);
@@ -354,6 +380,7 @@ export default function Home() {
             if (item.provider !== "Rules") V(item.provider);
             if (item.order) {
               O(item.order);
+              setReceiptId(item.order.order_id);
               if (item.kind === "ordered") C({ ...cart, items: [], total: 0 });
             }
           }
@@ -418,6 +445,7 @@ export default function Home() {
       setP(account);
       F(account);
       L([]);
+      setReceiptId("");
       Q("");
       A("");
       H("");
@@ -429,6 +457,7 @@ export default function Home() {
   useEffect(() => {
     if (!resume || !p.city || modal || busy) return;
     setResume("");
+    if (resume === "favourites") showSaved();
     if (resume === "chat") send(text);
     if (resume === "profile") open("profile");
     if (resume === "venues") directory();
@@ -504,6 +533,48 @@ export default function Home() {
       if (id === requestId.current) setLoading(false);
     }
   }
+  const showSaved = () => {
+    if (!p.city) return askCity("favourites");
+    work(async () => {
+      const list = await api("favourites");
+      setSavedList(list);
+      setSavedTab(
+        list.dishes.length || !list.restaurants.length
+          ? "dishes"
+          : "restaurants",
+      );
+      open("favourites");
+    });
+  };
+  function toggleSaved(id: string, saved: boolean) {
+    work(async () => {
+      const x = await api("favourites", { id, saved });
+      preparing = undefined;
+      setP((prev: any) => ({ ...prev, saved: x.saved }));
+      if (!saved)
+        setSavedList(
+          (prev: any) =>
+            prev && {
+              ...prev,
+              dishes: prev.dishes.filter((d: any) => d.id !== id),
+              restaurants: prev.restaurants.filter((r: any) => r.id !== id),
+            },
+        );
+      E(saved ? "Saved to favourites" : "Removed from favourites");
+    });
+  }
+  function newChat() {
+    work(async () => {
+      if (p.city) await api("chat/reset", {});
+      L([]);
+      setReceiptId("");
+      T("");
+      V("");
+      minimize(false);
+      D(false);
+      M("");
+    });
+  }
   const historyOpen = () =>
     work(async () => {
       Y((await api("orders")).orders);
@@ -565,16 +636,12 @@ export default function Home() {
           ? "A light lunch"
           : "North Indian dinner";
   return (
-    <div className="app">
+    <FavouritesContext.Provider
+      value={{ ids: p.saved ?? [], busy, toggle: toggleSaved }}
+    >
       <header>
         <div className="bar">
-          <button
-            className="brand"
-            onClick={() => {
-              L([]);
-              T("");
-            }}
-          >
+          <button className="brand" disabled={busy} onClick={newChat}>
             <span>
               <Soup />
             </span>
@@ -590,6 +657,15 @@ export default function Home() {
             <ChevronDown size={15} />
           </button>
           <div className="spacer" />
+          <button
+            className="nav saved-nav"
+            disabled={busy || !ready}
+            aria-label="Favourites"
+            onClick={showSaved}
+          >
+            <Heart fill={p.saved?.length ? "currentColor" : "none"} />
+            <span>Favourites</span>
+          </button>
           <button
             aria-label="Group order"
             className="nav"
@@ -714,16 +790,36 @@ export default function Home() {
                   <div className="intro">
                     <div className="hero">
                       <Bowl />
-                      <div className="eyebrow">YOUR PERSONAL FOOD GENIE</div>
+                      <div className="eyebrow">
+                        {p.city
+                          ? p.city.toUpperCase() +
+                            " · " +
+                            (period === "a snack"
+                              ? "SNACK TIME"
+                              : period.toUpperCase())
+                          : "YOUR PERSONAL FOOD GENIE"}
+                      </div>
                       <h1>
                         What are you
                         <br />
                         craving<span> today?</span>
                       </h1>
                       <p>
-                        Tell me your mood, budget or dietary needs.
-                        <br />
-                        I’ll find a meal that fits.
+                        {p.city ? (
+                          <>
+                            {diets[p.diet]} picks up to ₹{p.budget}
+                            <br />
+                            {p.saved?.length
+                              ? "Inspired by your favourites."
+                              : "Tell me what you’re in the mood for."}
+                          </>
+                        ) : (
+                          <>
+                            Tell me your mood, budget or dietary needs.
+                            <br />
+                            I’ll find a meal that fits.
+                          </>
+                        )}
                       </p>
                     </div>
                     {picks}
@@ -789,6 +885,9 @@ export default function Home() {
                     ref={i === messages.length - 1 ? latestReply : null}
                     className="reply"
                   >
+                    <div className="genie-tag">
+                      <Sparkles size={14} /> Genie
+                    </div>
                     {m.tools?.length > 0 && (
                       <details>
                         <summary>
@@ -815,7 +914,16 @@ export default function Home() {
                         ))}
                       </details>
                     )}
-                    <p>{m.message || "Checking your request…"}</p>
+                    {m.message ? (
+                      <p>{m.message}</p>
+                    ) : (
+                      <div className="thinking" role="status">
+                        Checking your request
+                        <span />
+                        <span />
+                        <span />
+                      </div>
+                    )}
                     {m.code === "LOGIN_REQUIRED" && !p.email && (
                       <button
                         className="primary"
@@ -900,24 +1008,46 @@ export default function Home() {
                   </div>
                 ),
               )}
-              {order && (
-                <Delivery
-                  order={order}
-                  busy={busy}
-                  cancel={() =>
-                    work(async () => {
-                      const result = await api(
-                        "orders/" + order.order_id + "/cancel",
-                        {},
-                      );
-                      O(result.order);
-                    })
-                  }
-                />
-              )}{" "}
+              {order &&
+                (!["DELIVERED", "CANCELLED"].includes(order.status) ||
+                  receiptId === order.order_id) && (
+                  <Delivery
+                    order={order}
+                    busy={busy}
+                    cancel={() =>
+                      work(async () => {
+                        const result = await api(
+                          "orders/" + order.order_id + "/cancel",
+                          {},
+                        );
+                        O(result.order);
+                        setReceiptId(result.order.order_id);
+                      })
+                    }
+                  />
+                )}{" "}
               <div ref={bottom} />
             </div>
             <footer>
+              {messages.length > 0 && (
+                <div className="chat-actions">
+                  <button
+                    className="chat-reset"
+                    onClick={newChat}
+                    disabled={busy}
+                  >
+                    <MessageSquarePlus size={15} /> New chat
+                  </button>
+                  <button
+                    className="chat-reset"
+                    aria-label="View saved dishes"
+                    disabled={busy}
+                    onClick={showSaved}
+                  >
+                    <Heart size={14} /> Favourites
+                  </button>
+                </div>
+              )}
               <form
                 className="compose"
                 onSubmit={(e) => {
@@ -1119,6 +1249,7 @@ export default function Home() {
                         signup: "Create account",
                         login: "Welcome back",
                         history: "Your orders",
+                        favourites: "Favourites in " + p.city,
                         group: "Group order",
                         city: "Where should we deliver?",
                         venues: "Restaurants in " + p.city,
@@ -1142,7 +1273,56 @@ export default function Home() {
                   <X />
                 </button>
               </div>
-              {modal === "city" ? (
+              {modal === "favourites" && savedList ? (
+                <>
+                  <div className="inline saved-tabs">
+                    {["dishes", "restaurants"].map((tab) => (
+                      <button
+                        key={tab}
+                        className={"pill " + (savedTab === tab ? "active" : "")}
+                        aria-pressed={savedTab === tab}
+                        onClick={() => setSavedTab(tab)}
+                      >
+                        {tab === "dishes" ? "Dishes" : "Restaurants"} ·{" "}
+                        {savedList[tab].length}
+                      </button>
+                    ))}
+                  </div>
+                  {!p.email && (
+                    <small>
+                      Saved for this guest session. Sign in to keep favourites
+                      across devices.
+                    </small>
+                  )}
+                  {!savedList[savedTab].length ? (
+                    <div className="saved-empty">
+                      <Heart size={32} />
+                      <h3>No saved {savedTab} here yet</h3>
+                      <p>Tap the heart on a card to save it for later.</p>
+                      <button
+                        className="primary"
+                        onClick={() =>
+                          savedTab === "dishes" ? browse() : directory()
+                        }
+                      >
+                        Explore {savedTab}
+                      </button>
+                    </div>
+                  ) : savedTab === "dishes" ? (
+                    <Cards
+                      items={savedList.dishes}
+                      add={change}
+                      menu={menu}
+                      busy={busy}
+                    />
+                  ) : (
+                    <RestaurantGrid
+                      matches={savedList.restaurants}
+                      select={menu}
+                    />
+                  )}
+                </>
+              ) : modal === "city" ? (
                 <CityPicker current={p.city} busy={busy} choose={chooseCity} />
               ) : modal === "venues" || modal === "browse" ? (
                 <>
@@ -1293,6 +1473,7 @@ export default function Home() {
                         preparing = undefined;
                         setP(await session());
                         L([]);
+                        setReceiptId("");
                         M("");
                         E("Genie will only use new orders for My usual.");
                       } catch (e) {
@@ -1373,6 +1554,7 @@ export default function Home() {
                       preparing = undefined;
                       setP({ ...x, email: p.email });
                       L([]);
+                      setReceiptId("");
                       M("");
                       await refresh();
                     });
@@ -1543,6 +1725,6 @@ export default function Home() {
           {toast}
         </div>
       )}
-    </div>
+    </FavouritesContext.Provider>
   );
 }

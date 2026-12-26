@@ -1,3 +1,4 @@
+import { Favourite } from "./Favourite";
 import { useState } from "react";
 import { Search, Star, MapPin, Clock3, SlidersHorizontal } from "lucide-react";
 import type { restaurantSummary } from "@/commerce/core";
@@ -192,9 +193,27 @@ export function RestaurantList({
       {matches.length === 0 && (
         <p>No matches. Try changing your search, filters or delivery city.</p>
       )}
-      <div className="venue-grid">
-        {matches.map((r) => (
-          <button key={r.id} disabled={!r.is_open} onClick={() => select(r.id)}>
+      <RestaurantGrid matches={matches} select={select} />{" "}
+    </>
+  );
+}
+
+export function RestaurantGrid({
+  matches,
+  select,
+}: {
+  matches: Entry[];
+  select: (id: string) => void;
+}) {
+  return (
+    <div className="venue-grid">
+      {matches.map((r) => (
+        <div className="venue-card" key={r.id}>
+          <button
+            className="venue-open"
+            disabled={!r.is_open}
+            onClick={() => select(r.id)}
+          >
             <img
               width={100}
               height={100}
@@ -225,8 +244,9 @@ export function RestaurantList({
               </span>
             </span>
           </button>
-        ))}
-      </div>
-    </>
+          <Favourite id={r.id} name={r.name} />
+        </div>
+      ))}
+    </div>
   );
 }

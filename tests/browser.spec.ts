@@ -157,7 +157,7 @@ test("restaurant directory requires a location and searches only the selected me
   await expect(dialog.getByText(/Location unavailable/)).toBeVisible();
   await dialog.getByText("Mumbai", { exact: true }).click();
   const query = dialog.getByPlaceholder("Search restaurants or cuisines");
-  await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
+  await expect(dialog.locator(".venue-grid .venue-open")).toHaveCount(20);
   await expect(dialog.getByText(/from city centre/)).toBeVisible();
   await expect(dialog.locator(".venue-grid img")).toHaveCount(20);
   await expect(dialog.locator(".venue-grid img").first()).toHaveJSProperty(
@@ -182,7 +182,7 @@ test("restaurant directory requires a location and searches only the selected me
   await expect(dialog.getByText(/No dishes match/)).toBeVisible();
   await dialog.getByText("Mumbai", { exact: true }).click();
   await dialog.getByText("Bengaluru", { exact: true }).click();
-  await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
+  await expect(dialog.locator(".venue-grid .venue-open")).toHaveCount(20);
   await expect(dialog.getByText("Dosa Express 2", { exact: true })).toHaveCount(
     0,
   );
@@ -212,7 +212,7 @@ test("device location requires confirmation before opening nearby menus", async 
   await expect(
     dialog.getByRole("heading", { name: "Restaurants in Pune" }),
   ).toBeVisible();
-  await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
+  await expect(dialog.locator(".venue-grid .venue-open")).toHaveCount(20);
   expect(
     (
       await (
@@ -234,7 +234,7 @@ test("minimize Genie, filter the directory, open a menu and restore the draft", 
   await page.getByLabel("Minimize Genie").click();
   const panel = page.locator(".explore-page");
   await panel.getByRole("button", { name: "Mumbai", exact: true }).click();
-  const cards = panel.locator(".venue-grid button");
+  const cards = panel.locator(".venue-grid .venue-open");
   await expect(cards).toHaveCount(20);
   const distances = await cards
     .locator(".venue-stats span:first-child")
@@ -314,4 +314,80 @@ test("local picks wait for a city, scroll on mobile and add to the live cart", a
   ).toBeTruthy();
   await page.getByLabel("Minimize Genie").click();
   await expect(page.locator(".explore-content .local-picks")).toBeVisible();
+});
+
+test("save dishes and restaurants, reload, open favourites and remove", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const base = process.env.BASE_URL || "http://127.0.0.1:3000";
+  await page.goto(base);
+  await page.locator(".location").click();
+  await page.getByRole("button", { name: "Pune", exact: true }).click();
+  const pick = page.locator(".local-dish").first();
+  const name = await pick.locator("h3").innerText();
+  await pick.locator(".heart-toggle").click();
+  await expect(
+    page.locator(".local-dish .heart-toggle[aria-pressed=true]"),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "Restaurants", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const first = dialog.locator(".venue-card").first();
+  const restaurant = await first.locator("strong").innerText();
+  await first.locator(".heart-toggle").click();
+  await expect(first.locator(".heart-toggle")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.reload();
+  await page.getByLabel("Favourites", { exact: true }).click();
+  await expect(dialog.locator("article h3")).toHaveText(name);
+  await page.screenshot({ path: "test-results/favourites.png" });
+  await dialog.locator("article .heart-toggle").click();
+  await expect(dialog.getByText("No saved dishes here yet")).toBeVisible();
+  await dialog.getByRole("button", { name: /Restaurants · 1/ }).click();
+  await expect(dialog.locator(".venue-card strong")).toHaveText(restaurant);
+  await dialog.locator(".venue-card .heart-toggle").click();
+  await expect(dialog.getByText("No saved restaurants here yet")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+});
+test("a delivered order stays in history and leaves subsequent chats", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  test.skip(
+    process.env.ORDER_STEP_SECONDS !== "4",
+    "Requires local accelerated delivery simulator",
+  );
+  const base = process.env.BASE_URL || "http://127.0.0.1:3000";
+  const res = await page.request.post(base + "/api/auth/signup", {
+    data: {
+      email: crypto.randomUUID() + "@example.com",
+      password: crypto.randomUUID(),
+      city: "Pune",
+      diet: "veg",
+      budget: 2000,
+    },
+  });
+  expect(res.ok()).toBeTruthy();
+  await page.goto(base);
+  const ask = async (text: string) => {
+    await page.getByPlaceholder("Ask Genie", { exact: false }).fill(text);
+    await page.getByLabel("Send", { exact: true }).click();
+  };
+  await ask("order paneer");
+  await page.getByText("Yes, place order").click();
+  await expect(page.locator(".delivery h2")).toHaveText("Delivered!", {
+    timeout: 30000,
+  });
+  await ask("show cart");
+  await expect(page.locator(".delivery")).toHaveCount(0);
+  await page.getByText("New chat", { exact: true }).click();
+  await expect(page.locator(".delivery")).toHaveCount(0);
+  await page.reload();
+  await page.getByLabel("Orders", { exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("delivered");
+  await expect(page.locator(".delivery")).toHaveCount(0);
 });

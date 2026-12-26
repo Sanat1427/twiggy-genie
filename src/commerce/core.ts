@@ -50,6 +50,7 @@ export const allergen = z
       "shellfish",
     ]),
   );
+export const savedId = z.string().regex(/^(?:D\d{4}|R\d{3})$/);
 export const profile = z
   .object({
     city: z
@@ -64,6 +65,7 @@ export const profile = z
     diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
     allergens: z.array(allergen).max(15).default([]),
     budget: z.number().int().positive().max(1000000).default(500),
+    saved: z.array(savedId).max(3120).optional(),
     memorySince: z.number().int().nonnegative().optional(),
     address: z.string().trim().max(300).default(""),
     lat: z.number().min(-90).max(90).optional(),

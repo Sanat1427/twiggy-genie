@@ -8,6 +8,7 @@ import {
   Star,
 } from "lucide-react";
 import type { TrendingFeed } from "@/commerce/trending";
+import { Favourite } from "./Favourite";
 import { DishPhoto } from "./DishPhoto";
 
 export function Trending({
@@ -91,9 +92,14 @@ export function Trending({
               <div className="local-dish" key={d.id}>
                 <div className="local-photo">
                   <DishPhoto name={d.name} />
-                  {(d.trending || d.favourite) && (
+                  <Favourite id={d.id} name={d.name} />
+                  {(d.trending || d.favourite || d.savedVenue) && (
                     <strong>
-                      {d.trending ? "Trending" : "Ordered before"}
+                      {d.trending
+                        ? "Trending"
+                        : d.savedVenue
+                          ? "Saved spot"
+                          : "Ordered before"}
                     </strong>
                   )}
                   <span>

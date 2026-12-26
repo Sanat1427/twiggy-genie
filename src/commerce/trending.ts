@@ -92,6 +92,7 @@ export async function trending(id: string) {
     }),
     runTool(id, "view_cart", {}),
   ]);
+  const saved = new Set(p.saved);
   const signal = signals(p.city, recent, personal);
   const remaining =
     Math.min(host.budget, p.budget, rules.max_total ?? Infinity) - cart.total;
@@ -110,6 +111,8 @@ export async function trending(id: string) {
         const { popularity, repeats } = signal(d.id);
         const minutes = eta(r, d, destination);
         const score =
+          (saved.has(d.id) ? 5 : 0) +
+          (saved.has(r.id) ? 2 : 0) +
           2 * Math.log1p(popularity) +
           1.5 * Math.log1p(repeats) +
           d.rating -
@@ -129,6 +132,7 @@ export async function trending(id: string) {
               allergens: d.allergens,
               km: Number(km.toFixed(1)),
               minutes,
+              savedVenue: saved.has(r.id),
               trending: !!popularity,
               favourite: !!repeats,
             },

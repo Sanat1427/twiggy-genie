@@ -134,3 +134,53 @@ test("login rejects a guest item that conflicts with saved allergies", async () 
     0,
   );
 });
+
+test("favourites are private, transfer on sign-up and never override allergies", async () => {
+  const cookie = (r: Response) => r.headers.get("set-cookie")!.split(";")[0];
+  const p = { city: "Pune", diet: "veg", budget: 500 };
+  const guest = cookie(await request("auth/guest", p));
+  const other = cookie(await request("auth/guest", p));
+  assert.equal((await request("favourites", null)).status, 401);
+  const save = (id: string, saved = true) =>
+    request("favourites", { id, saved }, guest);
+  assert(!(await save("R001")).ok);
+  assert((await save("R041")).ok);
+  assert((await save("D1003")).ok);
+  assert((await save("D1003")).ok);
+  const list = async (c: string) =>
+    (await request("favourites", null, c)).json();
+  assert.equal((await list(other)).dishes.length, 0);
+  assert.equal((await list(guest)).dishes.length, 1);
+  const feed = await (await request("trending", null, guest)).json();
+  assert(feed.items.some((d: any) => d.id === "D1003" && d.savedVenue));
+  const creds = {
+    email: randomUUID() + "@example.com",
+    password: randomUUID(),
+  };
+  const account = cookie(
+    await request(
+      "auth/signup",
+      { ...creds, ...p, allergens: ["dairy"] },
+      guest,
+    ),
+  );
+  assert.equal(
+    (await list(account)).dishes[0].unavailable,
+    "Outside preferences",
+  );
+  assert.equal((await list(account)).restaurants[0].id, "R041");
+  assert(
+    !(await (await request("trending", null, account)).json()).items.some(
+      (d: any) => d.allergens.includes("dairy"),
+    ),
+  );
+  assert(!(await request("cart/items", { dish_id: "D1003" }, account)).ok);
+  await request("auth/logout", {}, account);
+  const logged = cookie(await request("auth/login", creds));
+  assert.equal((await list(logged)).dishes.length, 1);
+  assert(
+    (await request("favourites", { id: "D1003", saved: false }, logged)).ok,
+  );
+  assert.equal((await list(logged)).dishes.length, 0);
+  assert.equal((await list(other)).restaurants.length, 0);
+});
