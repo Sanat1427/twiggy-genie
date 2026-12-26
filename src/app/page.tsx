@@ -33,6 +33,7 @@ import {
 import { AccountDialog } from "@/components/AccountDialog";
 import { DishPhoto } from "@/components/DishPhoto";
 import { Favourite, FavouritesContext } from "@/components/Favourite";
+import { DailyBudget } from "@/components/DailyBudget";
 import { Trending } from "@/components/Trending";
 import { VoiceInput } from "@/components/VoiceInput";
 import { Delivery } from "@/components/Delivery";
@@ -52,7 +53,6 @@ const initial = {
   address: "",
   diet: "veg",
   allergens: [],
-  budget: 500,
 };
 const diets: any = {
   veg: "Vegetarian",
@@ -190,6 +190,14 @@ export default function Home() {
       current = false;
     };
   }, [ready, p.city]);
+  const revealBudget = useRef(false);
+  const pendingBudget = useRef<number | null>(null);
+  useEffect(() => {
+    if (!p.city || !cart.daily_limit) return;
+    const ms = 86400000 - ((Date.now() + 330 * 60000) % 86400000);
+    const timer = window.setTimeout(() => refresh().catch(err), ms + 100);
+    return () => window.clearTimeout(timer);
+  }, [p.city, cart.daily_limit]);
   const requestId = useRef(0);
   const latestReply = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null),
@@ -421,6 +429,7 @@ export default function Home() {
     });
   }
   function closeModal() {
+    pendingBudget.current = null;
     setResume("");
     M("");
   }
@@ -440,6 +449,11 @@ export default function Home() {
       };
       if (!p.city) {
         await api("auth/guest", { ...initial, city, lat, lng });
+        if (pendingBudget.current != null) {
+          await api("budget/today", { amount: pendingBudget.current });
+          revealBudget.current = true;
+          pendingBudget.current = null;
+        }
       } else {
         await api("profile", data, "PATCH");
       }
@@ -595,6 +609,48 @@ export default function Home() {
       await refresh();
     });
   const menu = (rid: string) => browse("All", rid, "");
+  const left = Math.max(0, (cart.budget ?? 0) - cart.total);
+  const chooseBudget = (amount: number | null) => {
+    if (!p.city) {
+      pendingBudget.current = amount;
+      return askCity();
+    }
+    work(async () => {
+      const { cart: next } = await api("budget/today", { amount });
+      preparing = undefined;
+      revealBudget.current = amount != null;
+      C(next);
+      if (modal === "daily") {
+        M("");
+        D(false);
+        if (
+          messages.length ||
+          (order && !["DELIVERED", "CANCELLED"].includes(order.status))
+        )
+          await browse();
+      }
+    });
+  };
+  useEffect(() => {
+    if (busy || !revealBudget.current) return;
+    revealBudget.current = false;
+    if (!modal)
+      document
+        .querySelector(".intro .today-food, .explore-content .today-food")
+        ?.scrollIntoView({ block: "start" });
+  }, [busy, modal, cart.daily_limit]);
+  const budgetPanel =
+    cart.group && !cart.host ? (
+      <small>Group checkout uses the host’s budget.</small>
+    ) : (
+      <DailyBudget
+        limit={cart.daily_limit}
+        left={left}
+        busy={busy || !ready}
+        choose={chooseBudget}
+        browse={() => browse()}
+      />
+    );
   const picks =
     ready && p.city && !shared ? (
       <Trending
@@ -603,6 +659,8 @@ export default function Home() {
           cart.items,
           cart.group,
           cart.member_count,
+          cart.daily_limit,
+          cart.budget,
           order?.status,
         ])}
         busy={busy}
@@ -738,6 +796,7 @@ export default function Home() {
                       <Utensils size={16} /> Browse dishes
                     </button>
                   </div>
+                  {budgetPanel}
                   {picks}
                   {venueList}
                 </>
@@ -810,7 +869,7 @@ export default function Home() {
                       <p>
                         {p.city ? (
                           <>
-                            {diets[p.diet]} picks up to ₹{p.budget}
+                            {diets[p.diet]} picks in {p.city}
                             <br />
                             {p.saved?.length
                               ? "Inspired by your favourites."
@@ -825,6 +884,7 @@ export default function Home() {
                         )}
                       </p>
                     </div>
+                    {budgetPanel}
                     {picks}
                     <div className="row">
                       <h2>Try asking</h2>
@@ -1128,8 +1188,15 @@ export default function Home() {
           </div>
           <button className="prefs" onClick={() => open("profile")}>
             <Leaf size={16} />
-            {diets[p.diet]} · ₹{p.budget} budget <ChevronDown size={15} />
+            {diets[p.diet]} · Preferences <ChevronDown size={15} />
           </button>
+          {(!cart.group || cart.host) && (
+            <button className="link cart-budget" onClick={() => open("daily")}>
+              {cart.daily_limit != null
+                ? "₹" + left + " left of ₹" + cart.daily_limit + " today · Edit"
+                : "Set today’s food budget"}
+            </button>
+          )}
           {p.allergens.length > 0 && (
             <small>Avoiding {p.allergens.map(label).join(", ")}</small>
           )}
@@ -1270,6 +1337,7 @@ export default function Home() {
                   {
                     (
                       {
+                        daily: "Today’s budget",
                         profile: "Your preferences",
                         signup: "Create account",
                         login: "Welcome back",
@@ -1298,7 +1366,9 @@ export default function Home() {
                   <X />
                 </button>
               </div>
-              {modal === "favourites" && savedList ? (
+              {modal === "daily" ? (
+                budgetPanel
+              ) : modal === "favourites" && savedList ? (
                 <>
                   <div className="inline saved-tabs">
                     {["dishes", "restaurants"].map((tab) => (
@@ -1455,7 +1525,13 @@ export default function Home() {
                         busy={busy}
                       />
                       {!list.length && (
-                        <p>No dishes match your preferences and filters.</p>
+                        <p>
+                          No dishes match your preferences and filters.
+                          {cart.daily_limit != null &&
+                            " ₹" +
+                              left +
+                              " left today. Adjust your budget to see more."}
+                        </p>
                       )}
                     </>
                   )}
@@ -1677,18 +1753,6 @@ export default function Home() {
                         </option>
                       ))}
                     </select>
-                  </label>
-                  <label>
-                    Default budget in ₹
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      value={form.budget}
-                      onChange={(e) =>
-                        F({ ...form, budget: Number(e.target.value) })
-                      }
-                    />
                   </label>
                   <strong>Avoid allergens</strong>
                   <div className="categories">

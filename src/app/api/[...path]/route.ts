@@ -15,7 +15,12 @@ import {
   type Dish,
   type Venue,
 } from "@/commerce/core";
-import { activeRules, groupAction, timeline } from "@/commerce/service";
+import {
+  activeRules,
+  groupAction,
+  timeline,
+  updateProfile,
+} from "@/commerce/service";
 import { invoke } from "@/mcp/tools";
 import { NextResponse } from "next/server";
 import { chat } from "@/genie/chat";
@@ -241,36 +246,22 @@ async function route(req: Request) {
       });
       return send({ ok: true });
     }
+    if (method === "POST" && path === "budget/today") {
+      check(
+        a.amount === null ||
+          (Number.isInteger(a.amount) && a.amount > 0 && a.amount <= 1000000),
+        "BUDGET",
+        "Enter a whole rupee amount from ₹1 to ₹10,00,000.",
+      );
+      await updateProfile(id, {}, a.amount);
+      return send(await invoke(id, "view_cart", {}));
+    }
     if (path === "profile") {
+      if (method === "PATCH") return send(await updateProfile(id, a));
       const u = await db.user.findUniqueOrThrow({ where: { id } });
-      if (method === "PATCH") {
-        check(
-          !u.groupId && u.cart === "[]",
-          "CART",
-          "Leave the group and empty your cart before changing your profile.",
-        );
-        const updated = {
-          ...JSON.parse(u.profile),
-          ...a,
-          saved: JSON.parse(u.profile).saved,
-          memorySince: JSON.parse(u.profile).memorySince,
-        };
-        if (updated.lat === null && updated.lng === null) {
-          delete updated.lat;
-          delete updated.lng;
-        }
-        const p = profile.parse(updated);
-        await db.user.update({
-          where: { id, version: u.version, profile: u.profile },
-          data: {
-            profile: JSON.stringify(p),
-            version: { increment: 1 },
-            chat: "{}",
-          },
-        });
-        return send(p);
-      }
-      return send({ ...JSON.parse(u.profile), email: u.email });
+      const p = JSON.parse(u.profile);
+      if (!id.startsWith("eval_")) delete p.budget;
+      return send({ ...p, email: u.email });
     }
     if (method === "POST" && path === "group")
       return send(await groupAction(id, a.action, a.invite));
@@ -342,6 +333,21 @@ async function route(req: Request) {
     if (method === "POST" && /^orders\/[^/]+\/cancel$/.test(path)) {
       name = "cancel_order";
       a.order_id = parts[1];
+    }
+    if (name === "get_menu" || name === "search_restaurants") {
+      const { cart } = await invoke(id, "view_cart", {});
+      if (cart.daily_limit !== undefined) {
+        const remaining = cart.budget - cart.total;
+        if (remaining < 1) {
+          if (name === "search_restaurants") return send({ restaurants: [] });
+          const { restaurant } = await invoke(id, name, a);
+          return send({
+            restaurant: { ...restaurant, dishes: [] },
+            dishes: [],
+          });
+        }
+        a.max_price = Math.min(a.max_price ?? Infinity, remaining);
+      }
     }
     check(name, "NOT_FOUND", "Unknown route.", 404);
     return send(await invoke(id, name, a));

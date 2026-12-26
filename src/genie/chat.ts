@@ -255,6 +255,7 @@ export async function chat(id: string, body: any) {
         const { cart } = await call("view_cart");
         if (/^(cart|view cart|show cart)$/.test(s))
           return await done("Your live cart.", "cart", { cart });
+        const available = cart.daily_limit != null ? cart.budget : Infinity;
         const mine = cart.items.filter((d: any) => d.mine);
         const choice = s.match(
           /^(?:add |order )?(?:option )?([1-6]|first|second|third)(?: one)?$/,
@@ -459,7 +460,11 @@ export async function chat(id: string, body: any) {
           }
           const batch =
             sets.length === multi.length &&
-            combine(sets, multi, (f.max_total ?? Infinity) - cart.total);
+            combine(
+              sets,
+              multi,
+              Math.min(f.max_total ?? Infinity, available) - cart.total,
+            );
           if (!batch)
             return await done(
               "I couldn’t match the entire request at one restaurant within your limits. Nothing was added. Which dish should we change?",
@@ -480,7 +485,22 @@ export async function chat(id: string, body: any) {
             ? await preview()
             : await done("Group cart updated.", "cart", changed);
         }
-        const search = { ...f, query: swap || f.cuisine ? undefined : q };
+        const allowance =
+          available -
+          cart.total +
+          (swap ? target[0].price * target[0].quantity : 0);
+        if (allowance <= 0)
+          return await done(
+            "Today’s budget is already used. Would you like to adjust it in the cart?",
+            "clarify",
+          );
+        const search = {
+          ...f,
+          ...(Number.isFinite(allowance)
+            ? { max_price: allowance / (swap ? target[0].quantity : qty) }
+            : {}),
+          query: swap || f.cuisine ? undefined : q,
+        };
         let dishes: any[];
         if (cart.items.length) {
           const r = await call("get_menu", {
@@ -502,13 +522,13 @@ export async function chat(id: string, body: any) {
           .filter(
             (d) =>
               d.price * n + cart.total - (swap ? target[0].price * n : 0) <=
-                (f.max_total ?? Infinity) &&
+                Math.min(f.max_total ?? Infinity, available) &&
               (!swap || !mine.some((x: any) => x.id === d.id)),
           )
           .sort(
             (a, b) =>
-              Number(a.price * n > profile.budget) -
-                Number(b.price * n > profile.budget) ||
+              Number(a.price * n > (cart.budget ?? Infinity)) -
+                Number(b.price * n > (cart.budget ?? Infinity)) ||
               preference(b) - preference(a) ||
               b.rating - a.rating ||
               a.eta_minutes - b.eta_minutes,
@@ -531,11 +551,14 @@ export async function chat(id: string, body: any) {
             });
             const ranked = result.restaurants
               .flatMap((r: any) => r.dishes)
-              .filter((d: any) => d.price * n <= (f.max_total ?? Infinity))
+              .filter(
+                (d: any) =>
+                  d.price * n <= Math.min(f.max_total ?? Infinity, available),
+              )
               .sort(
                 (a: any, b: any) =>
-                  Number(a.price * n > profile.budget) -
-                    Number(b.price * n > profile.budget) ||
+                  Number(a.price * n > (cart.budget ?? Infinity)) -
+                    Number(b.price * n > (cart.budget ?? Infinity)) ||
                   b.rating - a.rating ||
                   a.price - b.price,
               );

@@ -214,7 +214,9 @@ export function AccountDialog({
                       value={city}
                       onChange={(e) => choose(e.target.value)}
                     >
-                      <option disabled value="">Choose city</option>
+                      <option disabled value="">
+                        Choose city
+                      </option>
                       {[
                         "Bengaluru",
                         "Mumbai",
@@ -247,7 +249,6 @@ export function AccountDialog({
                   </label>
                 </div>
                 <small>
-                  Budget ₹{profile.budget} ·{" "}
                   {profile.allergens.length
                     ? "Avoiding " + profile.allergens.join(", ")
                     : "No allergens selected"}

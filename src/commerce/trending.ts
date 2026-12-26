@@ -95,7 +95,7 @@ export async function trending(id: string) {
   const saved = new Set(p.saved);
   const signal = signals(p.city, recent, personal);
   const remaining =
-    Math.min(host.budget, p.budget, rules.max_total ?? Infinity) - cart.total;
+    Math.min(cart.budget ?? Infinity, rules.max_total ?? Infinity) - cart.total;
   const candidates = venues
     .flatMap((row) => {
       const r: Venue = JSON.parse(row.data);
@@ -154,7 +154,7 @@ export async function trending(id: string) {
   return {
     items,
     city: p.city,
-    remaining: Math.max(0, remaining),
+    remaining: Number.isFinite(remaining) ? Math.max(0, remaining) : null,
     origin:
       host.lat == null
         ? "city centre"

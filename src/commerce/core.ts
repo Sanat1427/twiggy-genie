@@ -64,7 +64,13 @@ export const profile = z
       .pipe(z.string().min(1)),
     diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
     allergens: z.array(allergen).max(15).default([]),
-    budget: z.number().int().positive().max(1000000).default(500),
+    budget: z.number().int().positive().max(1000000).optional(),
+    daily: z
+      .object({
+        day: z.string(),
+        amount: z.number().int().positive().max(1000000),
+      })
+      .optional(),
     saved: z.array(savedId).max(3120).optional(),
     memorySince: z.number().int().nonnegative().optional(),
     address: z.string().trim().max(300).default(""),

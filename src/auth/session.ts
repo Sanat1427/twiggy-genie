@@ -1,4 +1,5 @@
 import { db, hash, secret, check, Problem, profile } from "@/commerce/core";
+import { indiaDay } from "@/commerce/budget";
 import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { carryGuestCart, canOrder } from "@/commerce/service";
@@ -102,7 +103,14 @@ export async function auth(req: Request, path: string, a: any) {
       await db.user.create({
         data: {
           id: path === "eval/token" ? "eval_" + secret() : undefined,
-          profile: JSON.stringify(profile.parse({ ...a, saved: undefined })),
+          profile: JSON.stringify(
+            profile.parse({
+              ...a,
+              budget: path === "eval/token" ? (a.budget ?? 500) : undefined,
+              daily: undefined,
+              saved: undefined,
+            }),
+          ),
         },
       })
     ).id;
@@ -122,7 +130,14 @@ export async function auth(req: Request, path: string, a: any) {
           data: {
             email,
             password: salt + ":" + (await derive(pw, salt)).toString("hex"),
-            profile: JSON.stringify(profile.parse({ ...a, saved: undefined })),
+            profile: JSON.stringify(
+              profile.parse({
+                ...a,
+                budget: undefined,
+                daily: undefined,
+                saved: undefined,
+              }),
+            ),
           },
         })
       ).id;
@@ -153,13 +168,17 @@ export async function auth(req: Request, path: string, a: any) {
         });
         if (prior && prior.expires > new Date() && !canOrder(prior.user)) {
           const guest = profile.parse(JSON.parse(prior.user.profile));
-          if (guest.saved?.length) {
+          if (guest.saved?.length || guest.daily?.day === indiaDay()) {
             const account = await t.user.findUniqueOrThrow({ where: { id } });
             const p = profile.parse(JSON.parse(account.profile));
-            p.saved = [...new Set([...(p.saved ?? []), ...guest.saved])];
+            p.saved = [
+              ...new Set([...(p.saved ?? []), ...(guest.saved ?? [])]),
+            ];
+            if (guest.daily?.day === indiaDay() && p.daily?.day !== indiaDay())
+              p.daily = guest.daily;
             await t.user.update({
               where: { id, profile: account.profile },
-              data: { profile: JSON.stringify(p) },
+              data: { profile: JSON.stringify(p), version: { increment: 1 } },
             });
           }
           warning = await carryGuestCart(t, prior.userId, id);

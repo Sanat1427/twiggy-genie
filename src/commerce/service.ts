@@ -1,9 +1,11 @@
+import { balance, indiaDay } from "./budget";
 import {
   db,
   check,
   hash,
   secret,
   schemas,
+  profile,
   tighten,
   type Restrictions,
   discover,
@@ -98,7 +100,7 @@ async function cartState(t: Tx, u: User, members: User[], host: User) {
             fits(d, r, JSON.parse(m.profile), activeRules(m)),
           )),
       "UNSAFE",
-      "Dish conflicts with dietary or allergy restrictions.",
+      d.name + " conflicts with dietary or allergy restrictions.",
     );
     return {
       ...d,
@@ -122,13 +124,15 @@ async function cartState(t: Tx, u: User, members: User[], host: User) {
     "LIMIT",
     "This change would exceed the requested price or ETA.",
   );
+  const funds = await balance(t, host.id, p);
   return {
     items,
     total,
     subtotal: total,
     eta_minutes: time,
-    budget: p.budget,
-    over_budget: total > p.budget,
+    budget: funds.remaining,
+    daily_limit: funds.amount,
+    over_budget: funds.remaining !== null && total > funds.remaining,
     host: host.id === u.id,
     group: !!u.groupId,
     member_count: members.length,
@@ -390,6 +394,82 @@ export async function runTool(
         },
       });
       return { order: timeline(order) };
+    },
+    { isolationLevel: "Serializable", timeout: 12000 },
+  );
+}
+export async function updateProfile(
+  id: string,
+  changes: any,
+  amount?: number | null,
+) {
+  return db.$transaction(
+    async (t) => {
+      const u = await t.user.findUniqueOrThrow({ where: { id } });
+      const old: Profile = JSON.parse(u.profile);
+      const group = u.groupId
+        ? await t.groupCart.findUniqueOrThrow({
+            where: { id: u.groupId },
+            include: { members: true },
+          })
+        : null;
+      if (amount !== undefined)
+        check(
+          !group || group.host === id,
+          "HOST_ONLY",
+          "Only the host can set the group food budget.",
+        );
+      const updated = {
+        ...old,
+        ...changes,
+        saved: old.saved,
+        memorySince: old.memorySince,
+        budget: id.startsWith("eval_") ? old.budget : undefined,
+        daily:
+          amount === undefined
+            ? old.daily
+            : amount === null
+              ? undefined
+              : { day: indiaDay(), amount },
+      };
+      if (updated.lat === null && updated.lng === null) {
+        delete updated.lat;
+        delete updated.lng;
+      }
+      const p = profile.parse(updated);
+      check(
+        !group || p.city === old.city,
+        "CITY",
+        "Everyone in a group must use the same delivery city. Other preferences can be changed here.",
+      );
+      check(
+        p.city === old.city || u.cart === "[]",
+        "CITY",
+        "Your cart has dishes from " +
+          old.city +
+          ". Finish or remove those items before switching cities.",
+      );
+      const next = { ...u, profile: JSON.stringify(p) };
+      const members = group
+        ? group.members.map((m) => (m.id === id ? next : m))
+        : [next];
+      const host = group ? members.find((m) => m.id === group.host) : next;
+      check(host, "HOST", "Group host is missing.");
+      try {
+        await cartState(t, next, members, host);
+      } catch (e) {
+        if (e instanceof Problem && e.code === "UNSAFE")
+          throw new Problem(
+            "UNSAFE",
+            e.message + " Remove that item before saving this change.",
+          );
+        throw e;
+      }
+      await t.user.update({
+        where: { id, version: u.version, profile: u.profile },
+        data: { profile: next.profile, version: { increment: 1 }, chat: "{}" },
+      });
+      return p;
     },
     { isolationLevel: "Serializable", timeout: 12000 },
   );

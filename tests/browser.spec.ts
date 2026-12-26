@@ -443,3 +443,46 @@ test("fast microphone requires opt-in, keeps the draft and falls back locally on
   expect(uploads).toBe(2);
   await expect(page.locator(".user")).toHaveCount(0);
 });
+
+test("today's food budget filters the feed and menu and can be cleared", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:3000");
+  const panel = page.locator(".intro .today-food");
+  await expect(panel).toContainText("No limit set");
+  await panel.getByText("₹300", { exact: true }).click();
+  await page.getByRole("button", { name: "Pune", exact: true }).click();
+  await expect(page.locator(".local-picks")).toContainText("Up to ₹300");
+  await panel.getByLabel("Custom food budget").fill("210");
+  await panel.getByLabel("Apply custom budget").click();
+  await expect(page.locator(".local-picks")).toContainText("Up to ₹210");
+  const check = async (sel: string) => {
+    const prices = await page.locator(sel).allTextContents();
+    expect(prices.length).toBeGreaterThan(0);
+    expect(prices.every((p) => Number(p.replace("₹", "")) <= 210)).toBeTruthy();
+  };
+  await check(".local-dish b");
+  await page.screenshot({ path: "test-results/today-budget.png" });
+  await panel.getByText("View dishes").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("article").first()).toBeVisible();
+  await check("article b");
+  await dialog.locator("article .add").first().click();
+  await panel.getByText("Clear").click();
+  await expect(panel).toContainText("No limit set");
+  await page
+    .getByRole("button", { name: "Preferences", exact: true })
+    .first()
+    .click();
+  await expect(
+    dialog.getByText("Default budget", { exact: false }),
+  ).toHaveCount(0);
+  await dialog.getByPlaceholder("Delivery address").fill("12 Test Road");
+  await dialog.getByText("Save preferences").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".cartbar")).toContainText("(1)");
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+});

@@ -21,7 +21,7 @@ npm run setup
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in or sign up before checkout or group ordering. A compatible guest cart transfers into an empty account cart. If a saved cart already exists or the guest items conflict with the account’s restrictions, Genie keeps the account cart and explains why. Signing in never places the order. Check the new preview and explicitly confirm. Use an empty cart outside a group to change preferences.
+Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in or sign up before checkout or group ordering. A compatible guest cart transfers into an empty account cart. If a saved cart already exists or the guest items conflict with the account’s restrictions, Genie keeps the account cart and explains why. Signing in never places the order. Check the new preview and explicitly confirm. You can update preferences with items in your cart or while in a group. Changes are checked against personal and shared items. Incompatible changes leave the cart untouched.
 
 [Illustrative menu photos](docs/dish-images.md) cover 46 dishes across all 3,000 listings. Portion variants share an image. Check the listed allergens and diet labels.
 
@@ -38,6 +38,12 @@ Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in 
 - **Fast voice** is optional after selecting a city. Enable it below the chat box before recording to send audio through Twiggy to [Groq Whisper Large V3 Turbo](https://console.groq.com/docs/speech-to-text) with the server's GROQ_API_KEY. The app keeps the clip in memory only. If Groq is unavailable or times out, the device processes the same clip. Verify quantities, prices and allergies before sending.
 
 Once you confirm an order, Genie gives an estimated arrival time in IST based on the cart ETA. The live card shows the latest stage, time left, items, destination and total. The simulated courier moves faster than the real estimate. Cancellation and delivery end the countdown.
+
+## Today’s food budget
+
+Web accounts start without a limit. Choose ₹200, ₹300, ₹500 or ₹800 on the home screen, enter a custom amount, or skip the question. The budget applies until midnight IST. Today’s non-cancelled orders and the cart reduce what is available for suggested dishes and menus. Use **View dishes** to browse or **Clear** to remove the limit. In groups, the host controls the combined budget. Changing the budget or preferences requires a new checkout preview.
+
+POST /api/budget/today accepts an authenticated JSON request with an integer amount in rupees, or null to clear it. Evaluation tokens retain their separate budget contract, including the ₹500 fallback used by the supplied benchmark when the field is omitted.
 
 ## Favourites and chat
 
@@ -84,7 +90,7 @@ For a GUI, run `npx mcp-inspector`, select Streamable HTTP and enter the absolut
 
 Pass request-specific diet, allergens, max_total and max_eta_minutes on add as well as search. The service always enforces the saved profile. Restrictions accumulate across lines and swaps until the personal cart is cleared. Additional items use an additional_items array of up to nine objects containing dish_id and quantity, with the same restrictions. For quantity edits use operation set, remove, or swap with replace_id. For retries reuse the same operation_id and arguments.
 
-**Consent protocol.** If the total exceeds the saved budget the cart remains editable, but preview returns no checkout ID. Ask for one-time permission and call preview_order with budget_approval_id. Show the returned bill and await an explicit yes. Then call place_order. Above ₹2,000 the first call returns requires_second_confirmation and a new confirmation_id. Show the total again and wait for a second yes. No order exists until the final call returns order. On expiry or changes get a fresh preview.
+**Consent protocol.** If the total exceeds the applicable remaining budget the cart remains editable, but preview returns no checkout ID. Ask for one-time permission and call preview_order with budget_approval_id. Show the returned bill and await an explicit yes. Then call place_order. Above ₹2,000 the first call returns requires_second_confirmation and a new confirmation_id. Show the total again and wait for a second yes. No order exists until the final call returns order. On expiry or changes get a fresh preview.
 
 ## Checks and evaluation
 
@@ -92,7 +98,7 @@ The benchmark uses the supplied 40 rows (13 distinct prompt texts across profile
 
 ### Adversarial checks
 
-Local release checks passed all 34 Node tests and all 12 Chrome tests, including desktop and phone widths and prerecorded English audio.
+Local release checks passed all 37 Node tests and all 13 Chrome tests, including desktop and phone widths and prerecorded English audio.
 
 [100/100 passed](evals/submission/adversarial.json) in the separate [local regression suite](scripts/adversarial.ts). It includes 15 allergy cases, 15 cart edits and 10 each for diet, price and ETA, injection, consent, Hinglish, groups and unavailable inventory. These are deterministic service and guided chat checks. They do not estimate success on the judges’ hidden prompts. The [HTTP MCP tests](tests/live.test.ts) separately exercise schema discovery, isolation, atomic rollback, approval and replay.
 

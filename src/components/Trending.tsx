@@ -76,8 +76,9 @@ export function Trending({
         <small role="status">Finding dishes that fit your preferences…</small>
       ) : !feed.items.length ? (
         <small>
-          No matching dishes within ₹{feed.remaining} remaining. Check your cart
-          or preferences.
+          No matching dishes
+          {feed.remaining != null ? " within ₹" + feed.remaining : ""}. Try
+          adjusting your budget or preferences.
         </small>
       ) : (
         <>
@@ -85,7 +86,8 @@ export function Trending({
             {hot
               ? "Trending this week and personal picks"
               : "Based on your preferences and nearby ratings"}{" "}
-            · Up to ₹{feed.remaining} · From {feed.origin}
+            {feed.remaining != null && <>· Up to ₹{feed.remaining} </>}· From{" "}
+            {feed.origin}
           </small>
           <div ref={rail} className="local-rail">
             {feed.items.map((d) => (
