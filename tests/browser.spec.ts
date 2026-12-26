@@ -223,3 +223,65 @@ test("device location requires confirmation before opening nearby menus", async 
     ).lat,
   ).toBe(18.52);
 });
+
+test("minimize Genie, filter the directory, open a menu and restore the draft", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:3000");
+  const input = page.getByPlaceholder(/Ask Genie/);
+  await input.fill("Dinner for two");
+  await page.getByLabel("Minimize Genie").click();
+  const panel = page.locator(".explore-page");
+  await panel.getByRole("button", { name: "Mumbai", exact: true }).click();
+  const cards = panel.locator(".venue-grid button");
+  await expect(cards).toHaveCount(20);
+  const distances = await cards
+    .locator(".venue-stats span:first-child")
+    .allTextContents();
+  const values = distances.map(
+    (t) => parseFloat(t) * (t.includes("km") ? 1000 : 1),
+  );
+  expect(values).toEqual([...values].sort((a, b) => a - b));
+  await panel.getByLabel("Sort restaurants").selectOption("cuisine");
+  const cuisines = await cards
+    .locator("small")
+    .evaluateAll((nodes) => nodes.map((n) => n.lastChild?.textContent));
+  expect(cuisines).toEqual([...cuisines].sort());
+  await panel.getByLabel("Sort restaurants").selectOption("rating");
+  const ratings = await cards.locator(".venue-rating").allTextContents();
+  expect(ratings).toEqual([...ratings].sort().reverse());
+  await panel.getByLabel("Sort restaurants").selectOption("fastest");
+  const times = (
+    await cards.locator(".venue-stats span:last-child").allTextContents()
+  ).map((t) => parseInt(t) || Infinity);
+  expect(times).toEqual([...times].sort((a, b) => a - b));
+  await panel
+    .getByLabel("Cuisine", { exact: true })
+    .selectOption("South Indian");
+  await panel.getByText("Filters", { exact: true }).click();
+  await panel.getByLabel("Maximum distance").selectOption("15");
+  await panel.getByLabel("Earliest delivery").selectOption("60");
+  await panel.getByLabel("Minimum rating").selectOption("3.5");
+  await panel.getByLabel("Open now").check();
+  await expect(cards.first()).toContainText("South Indian");
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await cards.first().click();
+  await page
+    .getByRole("dialog")
+    .locator("article")
+    .first()
+    .getByText("Add")
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(panel.getByLabel("Cuisine", { exact: true })).toHaveValue(
+    "South Indian",
+  );
+  await panel.getByText("Reset all").click();
+  await expect(cards).toHaveCount(20);
+  await panel.getByLabel("Restore Genie").click();
+  await expect(input).toHaveValue("Dinner for two");
+  await expect(page.locator(".cartbar")).toContainText("(1)");
+});

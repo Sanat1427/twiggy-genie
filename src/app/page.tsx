@@ -36,7 +36,7 @@ import { arrivalTime } from "@/commerce/arrival";
 import { Bowl } from "@/components/Bowl";
 
 import { CityPicker } from "@/components/CityPicker";
-import { RestaurantList } from "@/components/RestaurantList";
+import { RestaurantList, defaultFilters } from "@/components/RestaurantList";
 import { locateCity, cities } from "@/commerce/cities";
 
 const initial = {
@@ -133,6 +133,9 @@ export default function Home() {
     [drawer, D] = useState(false),
     [toast, E] = useState(""),
     [mode, V] = useState(""),
+    [minimized, minimize] = useState(false),
+    [venueFilters, setVenueFilters] = useState(defaultFilters),
+    [directoryError, setDirectoryError] = useState(""),
     [originLabel, setOriginLabel] = useState(""),
     [venues, setVenues] = useState<any[]>([]),
     [restaurant, setRestaurant] = useState<any>(null),
@@ -231,7 +234,7 @@ export default function Home() {
     if (messages.at(-1)?.dishes?.length)
       latestReply.current?.scrollIntoView({ block: "start" });
     else bottom.current?.scrollIntoView({ block: "end" });
-  }, [messages, order?.order_id]);
+  }, [messages, order?.order_id, minimized]);
   useEffect(() => {
     if (toast) {
       const id = setTimeout(() => E(""), 5000);
@@ -293,6 +296,7 @@ export default function Home() {
       T(raw);
       return askCity("chat");
     }
+    minimize(false);
     T("");
     D(false);
     M("");
@@ -402,25 +406,42 @@ export default function Home() {
     if (resume === "venues") directory();
     if (resume === "browse") browse("All", "", "");
   }, [p.city, modal, busy, resume]);
-  async function directory() {
+  function directory() {
     if (!p.city) return askCity("venues");
-    const id = ++requestId.current;
+    ++requestId.current;
     D(false);
     setRestaurant(null);
-    M("venues");
-    setLoading(true);
-    try {
-      const x = await api("restaurants/directory");
-      if (id === requestId.current) {
-        setVenues(x.restaurants);
-        setOriginLabel(x.origin);
-      }
-    } catch (e) {
-      err(e);
-      M("");
-    } finally {
-      if (id === requestId.current) setLoading(false);
-    }
+    setLoading(false);
+    M(minimized ? "" : "venues");
+  }
+  const showDirectory = minimized || modal === "venues";
+  useEffect(() => {
+    setVenueFilters(defaultFilters);
+  }, [p.city]);
+  useEffect(() => {
+    if (!showDirectory || !p.city) return;
+    let active = true;
+    setOriginLabel("");
+    setDirectoryError("");
+    api("restaurants/directory")
+      .then((x) => {
+        if (active) {
+          setVenues(x.restaurants);
+          setOriginLabel(x.origin);
+        }
+      })
+      .catch((e) => {
+        if (active)
+          setDirectoryError(e.message || "Unable to load restaurants.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [showDirectory, p, cart.group]);
+  function minimizeGenie() {
+    minimize(true);
+    M("");
+    D(false);
   }
   async function browse(cat = "All", rid = "", q = "", reset = true) {
     if (!p.city) return askCity("browse");
@@ -472,6 +493,20 @@ export default function Home() {
       await refresh();
     });
   const menu = (rid: string) => browse("All", rid, "");
+  const venueList = directoryError ? (
+    <p role="alert">{directoryError}</p>
+  ) : !originLabel ? (
+    <p role="status">Loading restaurants…</p>
+  ) : (
+    <RestaurantList
+      filters={venueFilters}
+      update={setVenueFilters}
+      origin={originLabel}
+      city={p.city}
+      rows={venues}
+      select={menu}
+    />
+  );
   const totalCount = cart.items.reduce(
     (v: number, x: any) => v + x.quantity,
     0,
@@ -554,227 +589,274 @@ export default function Home() {
         </div>
       </header>
       <main>
-        <section className="chat">
-          <div className="chathead row">
-            <div className="inline">
-              <div className="genie">
-                <Sparkles size={23} />
-              </div>
-              <div>
-                <strong>Genie</strong>
-                <small>
-                  <i />
-                  {mode || "Food assistant"}
-                </small>
-              </div>
-            </div>
-            <div className="inline">
+        {minimized ? (
+          <section className="explore-page">
+            <div className="row explore-head">
+              <h2>
+                {p.city ? "Restaurants in " + p.city : "Explore restaurants"}
+              </h2>
               <button
-                className="plain"
-                aria-label="Read replies aloud"
-                onClick={() => {
-                  S(!voice);
-                  if (voice) window.speechSynthesis?.cancel();
-                }}
+                className="pill active"
+                onClick={() => minimize(false)}
+                aria-label="Restore Genie"
               >
-                {voice ? <Volume2 /> : <VolumeX />}
-              </button>
-              <button className="pill" disabled={!ready} onClick={directory}>
-                <Compass size={17} /> Restaurants
+                <Sparkles size={16} /> Genie
               </button>
             </div>
-          </div>
-          <div className="thread">
-            {!messages.length &&
-              (!order || ["DELIVERED", "CANCELLED"].includes(order.status)) && (
-                <div className="intro">
-                  <div className="hero">
-                    <Bowl />
-                    <div className="eyebrow">YOUR PERSONAL FOOD GENIE</div>
-                    <h1>
-                      What are you
-                      <br />
-                      craving<span> today?</span>
-                    </h1>
-                    <p>
-                      Tell me your mood, budget or dietary needs.
-                      <br />
-                      I’ll find a meal that fits.
-                    </p>
-                  </div>
+            <div className="explore-content">
+              {p.city ? (
+                <>
                   <div className="row">
-                    <h2>Try asking</h2>
-                    <button className="link" onClick={() => open("profile")}>
-                      <SlidersHorizontal size={15} /> Preferences
+                    <button className="link" onClick={() => askCity()}>
+                      <MapPin size={16} />
+                      {p.city}
+                      <ChevronDown size={14} />
+                    </button>
+                    <button className="pill" onClick={() => browse()}>
+                      <Utensils size={16} /> Browse dishes
                     </button>
                   </div>
-                  <div className="ideas">
-                    {[
-                      [<Flame />, "Something spicy under ₹300"],
-                      [<Clock3 />, "Veg food in 30 minutes"],
-                      [<Utensils />, suggestion],
-                      [<RefreshCw />, "My usual"],
-                    ].map(([icon, title], i) => (
-                      <button
-                        key={i}
-                        disabled={!ready}
-                        onClick={() => send(String(title))}
-                      >
-                        <span>{icon}</span>
-                        {title}
-                        <ArrowRight size={17} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            {messages.map((m, i) =>
-              m.user ? (
-                <div key={i} className="user">
-                  {m.user}
-                </div>
+                  {venueList}
+                </>
               ) : (
-                <div
-                  key={i}
-                  ref={i === messages.length - 1 ? latestReply : null}
-                  className="reply"
+                <CityPicker current="" busy={busy} choose={chooseCity} />
+              )}
+            </div>
+          </section>
+        ) : (
+          <section className="chat">
+            <div className="chathead row">
+              <div className="inline">
+                <div className="genie">
+                  <Sparkles size={23} />
+                </div>
+                <div>
+                  <strong>Genie</strong>
+                  <small>
+                    <i />
+                    {mode || "Food assistant"}
+                  </small>
+                </div>
+              </div>
+              <div className="inline">
+                <button
+                  className="plain"
+                  aria-label="Read replies aloud"
+                  onClick={() => {
+                    S(!voice);
+                    if (voice) window.speechSynthesis?.cancel();
+                  }}
                 >
-                  {m.tools?.length > 0 && (
-                    <details>
-                      <summary>
-                        {m.tools.length} tool call
-                        {m.tools.length === 1 ? "" : "s"}{" "}
-                        {m.provider && " · " + m.provider}
-                      </summary>
-                      {m.tools.map((t: string, k: number) => (
-                        <small key={k}>↳ {label(t)}</small>
-                      ))}
-                    </details>
-                  )}
-                  <p>{m.message || "Checking your request…"}</p>
-                  {m.code === "LOGIN_REQUIRED" && !p.email && (
-                    <button
-                      className="primary"
-                      onClick={() => open("login", "checkout")}
-                    >
-                      Log in or sign up
-                    </button>
-                  )}
-                  {m.dishes && (
-                    <Cards
-                      items={m.dishes}
-                      add={(d: any) => {
-                        if (i === messages.length - 1)
-                          send(String(m.dishes.indexOf(d) + 1));
-                        else E("Please request fresh suggestions.");
-                      }}
-                      menu={menu}
-                      busy={busy}
-                    />
-                  )}
-                  {m.cart && (
-                    <div className="bill">
-                      {m.cart.items.map((d: any, k: number) => (
-                        <div className="row" key={k}>
-                          <div className="dish-title">
-                            <DishPhoto small name={d.name} />
-                            {d.quantity} × {d.name}
-                          </div>
-                          <b>₹{d.price * d.quantity}</b>
-                        </div>
-                      ))}
-                      <hr />
-                      <div className="row">
-                        {m.cart.items[0]?.restaurant} · {m.cart.eta_minutes} min
-                        <b>₹{m.cart.total}</b>
-                      </div>
-                      <small>{m.cart.destination || m.cart.city}</small>
+                  {voice ? <Volume2 /> : <VolumeX />}
+                </button>
+                <button className="pill" disabled={!ready} onClick={directory}>
+                  <Compass size={17} /> Restaurants
+                </button>
+                <button
+                  className="plain"
+                  disabled={!ready || busy}
+                  aria-label="Minimize Genie"
+                  title="Minimize Genie and explore restaurants"
+                  onClick={minimizeGenie}
+                >
+                  <Minus size={20} />
+                </button>
+              </div>
+            </div>
+            <div className="thread">
+              {!messages.length &&
+                (!order ||
+                  ["DELIVERED", "CANCELLED"].includes(order.status)) && (
+                  <div className="intro">
+                    <div className="hero">
+                      <Bowl />
+                      <div className="eyebrow">YOUR PERSONAL FOOD GENIE</div>
+                      <h1>
+                        What are you
+                        <br />
+                        craving<span> today?</span>
+                      </h1>
+                      <p>
+                        Tell me your mood, budget or dietary needs.
+                        <br />
+                        I’ll find a meal that fits.
+                      </p>
                     </div>
-                  )}
-                  {options.includes(m.kind) && i === messages.length - 1 && (
-                    <div className="inline">
+                    <div className="row">
+                      <h2>Try asking</h2>
+                      <button className="link" onClick={() => open("profile")}>
+                        <SlidersHorizontal size={15} /> Preferences
+                      </button>
+                    </div>
+                    <div className="ideas">
+                      {[
+                        [<Flame />, "Something spicy under ₹300"],
+                        [<Clock3 />, "Veg food in 30 minutes"],
+                        [<Utensils />, suggestion],
+                        [<RefreshCw />, "My usual"],
+                      ].map(([icon, title], i) => (
+                        <button
+                          key={i}
+                          disabled={!ready}
+                          onClick={() => send(String(title))}
+                        >
+                          <span>{icon}</span>
+                          {title}
+                          <ArrowRight size={17} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              {messages.map((m, i) =>
+                m.user ? (
+                  <div key={i} className="user">
+                    {m.user}
+                  </div>
+                ) : (
+                  <div
+                    key={i}
+                    ref={i === messages.length - 1 ? latestReply : null}
+                    className="reply"
+                  >
+                    {m.tools?.length > 0 && (
+                      <details>
+                        <summary>
+                          {m.tools.length} tool call
+                          {m.tools.length === 1 ? "" : "s"}{" "}
+                          {m.provider && " · " + m.provider}
+                        </summary>
+                        {m.tools.map((t: string, k: number) => (
+                          <small key={k}>↳ {label(t)}</small>
+                        ))}
+                      </details>
+                    )}
+                    <p>{m.message || "Checking your request…"}</p>
+                    {m.code === "LOGIN_REQUIRED" && !p.email && (
                       <button
                         className="primary"
-                        disabled={busy}
-                        onClick={() => send("yes")}
+                        onClick={() => open("login", "checkout")}
                       >
-                        {m.kind === "budget"
-                          ? "Yes, allow once"
-                          : m.kind === "second"
-                            ? "Yes, confirm again"
-                            : "Yes, place order"}
+                        Log in or sign up
                       </button>
-                      <button className="pill" onClick={() => send("no")}>
-                        No
+                    )}
+                    {m.dishes && (
+                      <Cards
+                        items={m.dishes}
+                        add={(d: any) => {
+                          if (i === messages.length - 1)
+                            send(String(m.dishes.indexOf(d) + 1));
+                          else E("Please request fresh suggestions.");
+                        }}
+                        menu={menu}
+                        busy={busy}
+                      />
+                    )}
+                    {m.cart && (
+                      <div className="bill">
+                        {m.cart.items.map((d: any, k: number) => (
+                          <div className="row" key={k}>
+                            <div className="dish-title">
+                              <DishPhoto small name={d.name} />
+                              {d.quantity} × {d.name}
+                            </div>
+                            <b>₹{d.price * d.quantity}</b>
+                          </div>
+                        ))}
+                        <hr />
+                        <div className="row">
+                          {m.cart.items[0]?.restaurant} · {m.cart.eta_minutes}{" "}
+                          min
+                          <b>₹{m.cart.total}</b>
+                        </div>
+                        <small>{m.cart.destination || m.cart.city}</small>
+                      </div>
+                    )}
+                    {options.includes(m.kind) && i === messages.length - 1 && (
+                      <div className="inline">
+                        <button
+                          className="primary"
+                          disabled={busy}
+                          onClick={() => send("yes")}
+                        >
+                          {m.kind === "budget"
+                            ? "Yes, allow once"
+                            : m.kind === "second"
+                              ? "Yes, confirm again"
+                              : "Yes, place order"}
+                        </button>
+                        <button className="pill" onClick={() => send("no")}>
+                          No
+                        </button>
+                      </div>
+                    )}
+                    {m.provider === "Guided" && (
+                      <button className="link" onClick={() => browse()}>
+                        Guided ordering · Browse menu →
                       </button>
-                    </div>
-                  )}
-                  {m.provider === "Guided" && (
-                    <button className="link" onClick={() => browse()}>
-                      Guided ordering · Browse menu →
-                    </button>
-                  )}
-                </div>
-              ),
-            )}
-            {order && (
-              <Delivery
-                order={order}
-                busy={busy}
-                cancel={() =>
-                  work(async () => {
-                    const result = await api(
-                      "orders/" + order.order_id + "/cancel",
-                      {},
-                    );
-                    O(result.order);
-                  })
-                }
-              />
-            )}{" "}
-            <div ref={bottom} />
-          </div>
-          <footer>
-            <form
-              className="compose"
-              onSubmit={(e) => {
-                e.preventDefault();
-                send(text);
-              }}
-            >
-              <input
-                ref={composer}
-                value={text}
-                onChange={(e) => T(e.target.value)}
-                placeholder="Ask Genie for anything delicious…"
-                maxLength={800}
-              />
-              <VoiceInput
-                disabled={busy || !ready}
-                focus={() => composer.current?.focus()}
-                onText={(transcript) =>
-                  T((previous) =>
-                    (
-                      previous.trimEnd() +
-                      (previous.trim() ? " " : "") +
-                      transcript
-                    ).slice(0, 800),
-                  )
-                }
-              />
-              <button
-                className="submit"
-                aria-label="Send"
-                disabled={!ready || busy || !text.trim()}
+                    )}
+                  </div>
+                ),
+              )}
+              {order && (
+                <Delivery
+                  order={order}
+                  busy={busy}
+                  cancel={() =>
+                    work(async () => {
+                      const result = await api(
+                        "orders/" + order.order_id + "/cancel",
+                        {},
+                      );
+                      O(result.order);
+                    })
+                  }
+                />
+              )}{" "}
+              <div ref={bottom} />
+            </div>
+            <footer>
+              <form
+                className="compose"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send(text);
+                }}
               >
-                <ArrowUp />
-              </button>
-            </form>
-            <small className="foot">
-              Genie asks before ordering · Simulated delivery
-            </small>
-          </footer>
-        </section>
+                <input
+                  ref={composer}
+                  value={text}
+                  onChange={(e) => T(e.target.value)}
+                  placeholder="Ask Genie for anything delicious…"
+                  maxLength={800}
+                />
+                <VoiceInput
+                  disabled={busy || !ready}
+                  focus={() => composer.current?.focus()}
+                  onText={(transcript) =>
+                    T((previous) =>
+                      (
+                        previous.trimEnd() +
+                        (previous.trim() ? " " : "") +
+                        transcript
+                      ).slice(0, 800),
+                    )
+                  }
+                />
+                <button
+                  className="submit"
+                  aria-label="Send"
+                  disabled={!ready || busy || !text.trim()}
+                >
+                  <ArrowUp />
+                </button>
+              </form>
+              <small className="foot">
+                Genie asks before ordering · Simulated delivery
+              </small>
+            </footer>
+          </section>
+        )}
         {drawer && <div className="shade" onClick={() => D(false)} />}
         <aside className={drawer ? "visible" : ""}>
           <div className="row">
@@ -942,6 +1024,17 @@ export default function Home() {
                     )[modal]
                   }
                 </h2>
+                {modal === "venues" && !minimized && (
+                  <button
+                    style={{ marginLeft: "auto" }}
+                    className="plain"
+                    title="Expand restaurant browser"
+                    aria-label="Expand restaurants"
+                    onClick={minimizeGenie}
+                  >
+                    <Compass size={19} />
+                  </button>
+                )}
                 <button aria-label="Close" disabled={busy} onClick={closeModal}>
                   <X />
                 </button>
@@ -986,12 +1079,7 @@ export default function Home() {
                   {loading ? (
                     <p role="status">Loading…</p>
                   ) : modal === "venues" ? (
-                    <RestaurantList
-                      origin={originLabel}
-                      city={p.city}
-                      rows={venues}
-                      select={menu}
-                    />
+                    venueList
                   ) : (
                     <>
                       {restaurant && (

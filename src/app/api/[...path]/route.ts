@@ -104,7 +104,7 @@ async function route(req: Request) {
         )
         .sort(
           (a, b) =>
-            Number(b.is_open) - Number(a.is_open) ||
+            a.distance_km - b.distance_km ||
             b.rating - a.rating ||
             a.name.localeCompare(b.name),
         );
