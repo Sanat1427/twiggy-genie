@@ -36,7 +36,7 @@ export async function chat(id: string, body: any) {
       ) => {
         const saved = {
           pending,
-          context: kind === "clarify" ? text : state.context,
+          context: kind === "clarify" ? text : undefined,
           choices: data.dishes?.map((d: any) => d.id),
           rules: data.rules,
         };
@@ -76,15 +76,51 @@ export async function chat(id: string, body: any) {
           { confirmation: r.confirmation_id },
         );
       };
+      const addChoice = async (dish_id: string) => {
+        const changed = await call("add_to_cart", {
+          dish_id,
+          ...state.rules,
+          operation_id: secret(),
+        });
+        if (!changed.cart.host)
+          return await done(
+            "Updated your group cart. The host checks out.",
+            "cart",
+            changed,
+          );
+        return await preview();
+      };
+      const alternativesForConflict = async ({ filters, quantity }: any) => {
+        const { restaurants } = await call("search_restaurants", filters);
+        const dishes = restaurants
+          .flatMap((r: any) => r.dishes)
+          .filter(
+            (d: any) => d.price * quantity <= (filters.max_total ?? Infinity),
+          )
+          .slice(0, 4);
+        if (!dishes.length)
+          return done(
+            "No alternatives match those restrictions. What would you like to try instead?",
+            "clarify",
+          );
+        return done(
+          "These alternatives match your restrictions. Which would you like?",
+          "suggestions",
+          { dishes, alternative: true, rules: { ...filters, quantity } },
+        );
+      };
       try {
         if (/^(yes|yes please|confirm|haan|ha|han|हाँ|place it)$/.test(s)) {
-          if (!state.pending)
+          if (!state.pending || state.pending.limit)
             return await done("Please review your cart first.", "clarify");
           const lock = await db.user.updateMany({
             where: { id, chat: user.chat },
             data: { chat: "{}" },
           });
           check(lock.count, "STALE", "Review the latest cart.");
+          if (state.pending.alternatives)
+            return await alternativesForConflict(state.pending.alternatives);
+          if (state.pending.usual) return await addChoice(state.pending.usual);
           return await preview(
             state.pending.budget
               ? await call("preview_order", {
@@ -144,12 +180,15 @@ export async function chat(id: string, body: any) {
             orderBy: { created: "desc" },
             take: 10,
           });
-          const lines = past.flatMap((o) =>
-            JSON.parse(o.receipt).items.filter((d: any) => d.mine),
-          );
+          const lines = past.flatMap((o) => {
+            const receipt = JSON.parse(o.receipt);
+            return receipt.city === profile.city
+              ? receipt.items.filter((d: any) => d.mine)
+              : [];
+          });
           if (!lines.length)
             return await done(
-              "I’ll learn your usual from delivered orders.",
+              "I don’t have a delivered favourite in this city yet. What would you like?",
               "clarify",
             );
           const counts = lines.reduce(
@@ -168,9 +207,10 @@ export async function chat(id: string, body: any) {
           return await done(
             same
               ? "Your usual at today’s price. Add it?"
-              : "That dish is unavailable. Try another?",
+              : "That dish is unavailable. Which dish would you like instead?",
             "suggestions",
-            { dishes: same ? [same] : [] },
+            { dishes: same ? [same] : [], usual: !!same },
+            same ? { usual: same.id } : null,
           );
         }
         const { cart } = await call("view_cart");
@@ -186,21 +226,15 @@ export async function chat(id: string, body: any) {
             ["", "first", "second", "third"].indexOf(choice[1]);
           const dish_id = state.choices[idx - 1];
           check(dish_id, "CHOICE", "Choose a listed dish.");
-          const changed = await call("add_to_cart", {
-            dish_id,
-            ...state.rules,
-            operation_id: secret(),
-          });
-          if (!changed.cart.host)
-            return await done(
-              "Updated your group cart. The host checks out.",
-              "cart",
-              changed,
-            );
-          return await preview();
+          return await addChoice(dish_id);
         }
-        const { intent, ...info } = await understand(text, state.context ?? "");
-        meta = info;
+        const revised =
+          state.pending?.limit &&
+          s.match(/^(?:under |within |up to )?₹?\s*(\d{1,6})(?: rupees)?$/);
+        const { intent, ...info } = revised
+          ? { intent: state.pending.limit }
+          : await understand(text, state.context ?? "");
+        if (!revised) meta = info;
         const qty =
           Number(s.match(/(?:order|add|make it|quantity)\s+(\d+)/)?.[1]) ||
           (/\b(two|do kar|double)\b/.test(s) ? 2 : (intent.quantity ?? 1));
@@ -230,7 +264,11 @@ export async function chat(id: string, body: any) {
             );
           return await preview();
         }
-        if (/^(something nice|anything|food|kuch acha|hello|hi)$/.test(s))
+        if (
+          /^(?:i(?: am|[’']m) hungry(?:,? help me choose)?|help me choose|surprise me|(?:order |get me )?(?:something(?: nice| good)?|anything|food)|kuch acha|hello|hi)$/.test(
+            s,
+          )
+        )
           return await done(
             "What cuisine or dish are you in the mood for?",
             "clarify",
@@ -241,6 +279,7 @@ export async function chat(id: string, body: any) {
           /(?:under|below|within|budget|₹|less than)\s*₹?\s*(\d+)/,
         );
         if (budget) f.max_total = Number(budget[1]);
+        if (revised) f.max_total = Number(revised[1]);
         const time = s.match(/(\d+)\s*min/);
         if (time) f.max_eta_minutes = Number(time[1]);
         if (/jain/.test(s)) f.diet = "jain";
@@ -275,16 +314,10 @@ export async function chat(id: string, body: any) {
           return await done(
             "That dish conflicts with your profile. Would you like a safe alternative?",
             "refused",
+            {},
+            { alternatives: { filters: f, quantity: qty } },
           );
-        const named = s.match(/(?:order |food )?from (.+? \d+)\b/);
-        if (named) {
-          const found = await call("search_restaurants", { query: named[1] });
-          if (!found.restaurants.length)
-            return await done(
-              "That restaurant is unavailable. Shall I look for another restaurant?",
-              "clarify",
-            );
-        }
+        const named = s.match(/\bfrom (.+? \d+)\b/);
         const match = s.match(
           /paneer biryanis?|chicken biryani|egg fried rice|prawn curry|paneer|biryani|dosa|pizza|burger|chinese|noodles|thali|rice|dal|pasta|chai|idli|momos|samosa|paratha/,
         );
@@ -294,7 +327,23 @@ export async function chat(id: string, body: any) {
             /(?:north indian|south indian|street food|kadai paneer|paneer butter masala|masala dosa)/,
           )?.[0] ??
           match?.[0].replace("biryanis", "biryani") ??
-          query;
+          (query &&
+          !/^(?:a |light |veg |vegetarian |jain )*(?:food|lunch|dinner|meal|breakfast|desserts?|something|spicy|vegetarian|jain)$/i.test(
+            query,
+          )
+            ? query
+            : undefined);
+        if (
+          !swap &&
+          !revised &&
+          !named &&
+          !match &&
+          !/spic|mild|veg|jain|allerg|without|under|below|dessert|minutes?|₹|gluten|dairy/.test(
+            s,
+          ) &&
+          (action === "clarify" || (!q && !f.max_total && !f.max_eta_minutes))
+        )
+          return await done("What dish or cuisine would you like?", "clarify");
         const target = swap
           ? mine.filter(
               (x: any) =>
@@ -325,7 +374,9 @@ export async function chat(id: string, body: any) {
           dishes = r.dishes;
         } else {
           const r = await call("search_restaurants", search);
-          dishes = r.restaurants.flatMap((v: any) => v.dishes);
+          dishes = r.restaurants
+            .filter((v: any) => !named || v.name.toLowerCase() === named[1])
+            .flatMap((v: any) => v.dishes);
         }
         const n = swap ? target[0].quantity : qty;
         dishes = dishes
@@ -342,37 +393,67 @@ export async function chat(id: string, body: any) {
               b.rating - a.rating ||
               a.eta_minutes - b.eta_minutes,
           );
-        if (
-          !dishes.length &&
-          exclusions.size &&
-          !cart.items.length &&
-          q &&
-          !swap
-        ) {
-          const alternatives = await call("search_restaurants", {
-            ...f,
-            query: undefined,
-            cuisine: undefined,
-          });
-          const choices = alternatives.restaurants
-            .flatMap((r: any) => r.dishes)
-            .filter((d: any) => d.price * n <= (f.max_total ?? Infinity))
-            .slice(0, 4);
+        if (!dishes.length && !cart.items.length && (q || f.cuisine) && !swap) {
+          const requested = f.cuisine || q;
+          // Keep every hard constraint. Rank related dishes first, never add a substitute automatically.
+          const related =
+            !named &&
+            !f.cuisine &&
+            q?.match(/chicken|paneer|biryani|dosa|rice|noodles/i)?.[0];
+          const findAlternatives = async (term?: string) => {
+            const result = await call("search_restaurants", {
+              ...f,
+              query: term,
+              cuisine: undefined,
+              max_price: f.max_total
+                ? Math.floor(f.max_total / n) || 1
+                : undefined,
+            });
+            return result.restaurants
+              .flatMap((r: any) => r.dishes)
+              .filter((d: any) => d.price * n <= (f.max_total ?? Infinity))
+              .sort(
+                (a: any, b: any) =>
+                  Number(a.price * n > profile.budget) -
+                    Number(b.price * n > profile.budget) ||
+                  b.rating - a.rating ||
+                  a.price - b.price,
+              )
+              .slice(0, 4);
+          };
+          let choices = await findAlternatives(related || undefined);
+          if (!choices.length && related) choices = await findAlternatives();
           if (choices.length)
             return await done(
               "No exact match for " +
-                q +
-                " with your restrictions. These alternatives exclude " +
-                [...exclusions].join(", ") +
+                requested +
+                " in " +
+                profile.city +
+                ". These are alternatives" +
+                (n > 1 ? " for " + n + " portions (prices per item)" : "") +
                 ". Which would you prefer?",
               "suggestions",
-              { dishes: choices, rules: { ...rules, quantity: n } },
+              {
+                dishes: choices,
+                rules: { ...rules, quantity: n },
+                alternative: true,
+              },
             );
         }
         if (!dishes.length)
           return await done(
-            "No exact match with those restrictions. Can I try another dish?",
+            f.max_total
+              ? "Nothing matches within ₹" +
+                  f.max_total +
+                  " in " +
+                  profile.city +
+                  ". What new limit would you like to try?"
+              : "No exact match with those restrictions. What other dish would you like?",
             "clarify",
+            {},
+            f.max_total
+              ? { limit: { ...f, query: q, quantity: n, action: "search" } }
+              : null,
           );
         if (
           !swap &&

@@ -1,0 +1,1109 @@
+{
+  "summary": {
+    "liveCases": 20,
+    "liveSuccess": 18,
+    "acceptedAlternatives": 4,
+    "inputTokens": 7901,
+    "outputTokens": 3274,
+    "estimatedListUSD": 0.004932,
+    "attempted": 40,
+    "distinctTexts": 13,
+    "success": 38,
+    "violations": 0,
+    "meanCalls": 4.05,
+    "meanMs": 612.55,
+    "p95Ms": 1081,
+    "tokens": 11175,
+    "guided": 20,
+    "guidedSuccess": 20,
+    "providerAttempts": 40,
+    "costINR": "verify on provider dashboards"
+  },
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "violations": [],
+      "calls": 5,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 407,
+          "output": 238
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 645,
+      "providers": [
+        "Groq",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1519,
+      "ordered": true
+    },
+    {
+      "id": 2,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 395,
+          "output": 172
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 567,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 867,
+      "ordered": true
+    },
+    {
+      "id": 3,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 393,
+          "output": 107
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 500,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 788
+    },
+    {
+      "id": 4,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 390,
+          "output": 90
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 480,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 663
+    },
+    {
+      "id": 5,
+      "success": true,
+      "violations": [],
+      "calls": 9,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 399,
+          "output": 89
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 488,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "budget",
+        "preview",
+        "second",
+        "ordered"
+      ],
+      "elapsed": 879,
+      "ordered": true
+    },
+    {
+      "id": 6,
+      "success": false,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 398,
+          "output": 149
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 547,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 878,
+      "reason": "Requested venue has no matching injected record. Test separately on real injected venues."
+    },
+    {
+      "id": 7,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 396,
+          "output": 158
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 554,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 839,
+      "ordered": true
+    },
+    {
+      "id": 8,
+      "success": true,
+      "violations": [],
+      "calls": 5,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 395,
+          "output": 350
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 745,
+      "providers": [
+        "Groq",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1081,
+      "ordered": true
+    },
+    {
+      "id": 9,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 394,
+          "output": 152
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 546,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 889,
+      "ordered": true
+    },
+    {
+      "id": 10,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 397,
+          "output": 97
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 494,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 594
+    },
+    {
+      "id": 11,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 243
+    },
+    {
+      "id": 12,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 152
+    },
+    {
+      "id": 13,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 393,
+          "output": 146
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 539,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 790,
+      "ordered": true
+    },
+    {
+      "id": 14,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 405,
+      "ordered": true
+    },
+    {
+      "id": 15,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 377,
+      "ordered": true
+    },
+    {
+      "id": 16,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 394,
+          "output": 185
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 579,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 965,
+      "ordered": true
+    },
+    {
+      "id": 17,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 242
+    },
+    {
+      "id": 18,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 162
+    },
+    {
+      "id": 19,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 392,
+          "output": 205
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 597,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 1343
+    },
+    {
+      "id": 20,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 271,
+      "ordered": true
+    },
+    {
+      "id": 21,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 289,
+      "ordered": true
+    },
+    {
+      "id": 22,
+      "success": true,
+      "violations": [],
+      "calls": 5,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 395,
+          "output": 101
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 496,
+      "providers": [
+        "Groq",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 797,
+      "ordered": true
+    },
+    {
+      "id": 23,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 324,
+      "ordered": true
+    },
+    {
+      "id": 24,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 355
+    },
+    {
+      "id": 25,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 391,
+          "output": 95
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 486,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 1066
+    },
+    {
+      "id": 26,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 277
+    },
+    {
+      "id": 27,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 316,
+      "ordered": true
+    },
+    {
+      "id": 28,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 396,
+          "output": 141
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 537,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 960,
+      "ordered": true
+    },
+    {
+      "id": 29,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 422,
+      "ordered": true
+    },
+    {
+      "id": 30,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 359,
+      "ordered": true
+    },
+    {
+      "id": 31,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 397,
+          "output": 102
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 499,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 690
+    },
+    {
+      "id": 32,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 199
+    },
+    {
+      "id": 33,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 213
+    },
+    {
+      "id": 34,
+      "success": false,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 393,
+          "output": 194
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 587,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 877,
+      "reason": "Nothing matches within ₹150 in Hyderabad. What new limit would you like to try?"
+    },
+    {
+      "id": 35,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 346,
+      "ordered": true
+    },
+    {
+      "id": 36,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 279,
+      "ordered": true
+    },
+    {
+      "id": 37,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 394,
+          "output": 165
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 559,
+      "providers": [
+        "Groq",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 984,
+      "ordered": true
+    },
+    {
+      "id": 38,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 306
+    },
+    {
+      "id": 39,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [
+        "Groq:429"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 465
+    },
+    {
+      "id": 40,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Groq",
+          "model": "openai/gpt-oss-120b",
+          "input": 392,
+          "output": 338
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 730,
+      "providers": [
+        "Groq"
+      ],
+      "attempts": [
+        "Groq"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 1031
+    }
+  ]
+}

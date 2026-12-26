@@ -740,6 +740,24 @@ export default function Home() {
                         Log in or sign up
                       </button>
                     )}
+                    {m.usual && i === messages.length - 1 && (
+                      <div className="inline">
+                        <button
+                          className="primary"
+                          disabled={busy}
+                          onClick={() => send("yes")}
+                        >
+                          Yes, add to cart
+                        </button>
+                        <button
+                          className="pill"
+                          disabled={busy}
+                          onClick={() => send("no")}
+                        >
+                          No
+                        </button>
+                      </div>
+                    )}
                     {m.dishes && (
                       <Cards
                         items={m.dishes}

@@ -40,21 +40,35 @@ export async function understand(text: string, context: string) {
       key: process.env.GROQ_API_KEY,
       model: () =>
         createGroq({ apiKey: process.env.GROQ_API_KEY })(
-          process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+          process.env.GROQ_MODEL || "openai/gpt-oss-120b",
         ),
     },
   ];
   const attempts: string[] = [];
+  const usage: {
+    provider: string;
+    model: string;
+    input: number;
+    output: number;
+  }[] = [];
+  const failures: string[] = [];
+  const metrics = () => ({
+    attempts,
+    usage,
+    failures,
+    tokens: usage.reduce((sum, x) => sum + x.input + x.output, 0),
+  });
   for (const provider of providers) {
     if (!provider.key) continue;
     attempts.push(provider.label);
     try {
+      const model = provider.model();
       const response = await generateText({
-        model: provider.model(),
+        model,
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(12000),
         system:
-          "Interpret food requests in English or Hinglish. Call interpret once. Query is just a short dish or cuisine name, omit for generic meals. Allergens are exclusions. Vague requests need clarification. Never approve a purchase. Use order for requests to add or order, search for browsing. Spicy means 4+, mild means 1-2.",
+          "Interpret food requests in English or Hinglish. Call interpret once. Query is just a short dish or cuisine name, omit for generic meals. Allergens are exclusions. Use clarify for requests with no dish, cuisine or constraints. Diet, allergy or price constraints alone are sufficient for search. Do not infer an allergen from a dish name. Omit query for generic lunch, dinner, dessert, dietary and budget requests. Never approve a purchase. Use order for requests to add or order, search for browsing. Spicy means 4+, mild means 1-2.",
         prompt: JSON.stringify({ previous: context, current: text }),
         tools: {
           interpret: tool({
@@ -64,24 +78,27 @@ export async function understand(text: string, context: string) {
         },
         toolChoice: "required",
       });
+      usage.push({
+        provider: provider.label,
+        model: model.modelId,
+        input: response.usage.inputTokens ?? 0,
+        output: response.usage.outputTokens ?? 0,
+      });
       const parsed = plan.safeParse(response.toolCalls[0]?.input);
       if (parsed.success)
         return {
           intent: parsed.data,
           provider: provider.label,
-          attempts,
-          tokens: response.usage.totalTokens || 0,
+          ...metrics(),
         };
-      break;
+      failures.push(provider.label + ":invalid_response");
     } catch (e: any) {
-      if (e.statusCode === 400 || e.statusCode === 403 || e.statusCode === 422)
-        break;
+      failures.push(provider.label + ":" + (e.statusCode ?? "unavailable"));
     }
   }
   return {
     intent: {} as Partial<z.infer<typeof plan>>,
     provider: "Guided",
-    attempts,
-    tokens: 0,
+    ...metrics(),
   };
 }

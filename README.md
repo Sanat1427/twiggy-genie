@@ -24,6 +24,7 @@ Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in 
 [Illustrative menu photos](docs/dish-images.md) cover 46 dishes across all 3,000 listings. Portion variants share an image. Check the listed allergens and diet labels.
 
 - Try “order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian”. Check the proposed quantity and total before answering yes.
+- After delivery, ask for “my usual”. Answering yes adds the suggested dish for review. Checkout requires a separate confirmation.
 - Try “make it two” or “do kar do”. A change that exceeds the original request limit is rejected. With an empty cart, Genie asks which item you mean.
 - For a group, choose one city in both profiles. Start a group, copy its invitation and open in another browser profile with an empty cart. The host reviews the combined total. Share the invite only with intended participants.
 - Tap the microphone, allow access, speak for up to 20 seconds and tap Done. Check the editable transcript before pressing Send. The first use downloads a browser runtime and the [Whisper Tiny model](https://huggingface.co/onnx-community/whisper-tiny) unless already cached. Audio is decoded and transcribed on your device. Use HTTPS or localhost. If the browser blocks recording, allow microphone access in site settings or use the Audio file option. On Windows, focus the chat box and press Win + H for system dictation. The speaker button reads replies using the browser's speech service.
@@ -32,7 +33,7 @@ Once you confirm an order, Genie gives an estimated arrival time in IST based on
 
 ## Models and cost
 
-Leave both key fields empty to run guided mode locally. For model-assisted language parsing, set GEMINI_API_KEY and GROQ_API_KEY in the ignored .env and restart. Use only free accounts with billing disabled. The model names are configurable. Check available models on those accounts. Gemini runs first, then Groq on temporary failures, then guided mode. A model receives the request and brief clarification context. Do not type secrets or addresses into chat. Profile data belongs in Preferences.
+Leave both key fields empty to run guided mode locally. For model-assisted language parsing, set GEMINI_API_KEY and GROQ_API_KEY in the ignored .env and restart. Use only free accounts with billing disabled. The model names are configurable. Check available models on those accounts. Gemini runs first, then Groq if the request fails or the tool response is invalid, then guided mode. A model receives the request and brief clarification context. Do not type secrets or addresses into chat. Profile data belongs in Preferences.
 
 ## Test identity and MCP Inspector
 
@@ -65,33 +66,57 @@ Pass request-specific diet, allergens, max_total and max_eta_minutes on add as w
 
 ## Checks and evaluation
 
-With the local seeded app running, use a disposable database. Tests create synthetic users and orders. Browser tests require Chrome. Keep keys unset for the reproducible guided baseline.
+The benchmark uses the supplied 40 rows (13 distinct prompt texts across profiles and cities). The guided score rose from [34/40](evals/results.json) to **38/40**. Four additional cases completed after the scripted customer chose a labeled alternative. An unavailable item is never silently added. A successful task can involve a clarification, refusal, alternative or confirmed order depending on the expected outcome. This is a workflow score, not an exact-dish match rate.
+
+### Results by interpreter
+
+| Path | Successful tasks | Accepted substitutes in orders | Detected violations | Mean MCP calls | Mean ms | p95 ms | Input / output tokens | Est. list USD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Guided](evals/guided.json) | 38/40 | 4 | 0 | 4.100 | 154.72 | 269 | 0 / 0 | 0 |
+| Gemini 3.1 Flash Lite | 38/40 | 6 | 0 | 4.125 | 2,331.65 | 5,585 | 13,585 / 993 | $0.004886 |
+| Groq GPT-OSS 120B | 38/40 | 4 | 0 | 4.025 | 957.60 | 1,343 | 15,779 / 6,595 | $0.009890 |
+
+Each live row uses the **first model-handled attempt per case**, including failures. Only guided fallbacks were retried in fresh sessions. The table excludes failed provider wait time and inter-case pacing. For first-attempt availability and user-facing latency, see the runs below. All three paths used local HTTP handlers, the same MCP implementation, SQLite and simulated orders. The live runs sent synthetic requests to the actual providers. They do not measure Vercel network latency.
+
+| First pass | Live interpretations | Guided fallbacks | Overall success including fallback | Mean / p95 ms | Retry reports |
+|---|---:|---:|---:|---:|---|
+| [Gemini](evals/gemini.json) | 37/40 | 3 unavailable near the 12 s timeout | 38/40 | 2,920.78 / 12,097 | [2/3 recovered](evals/gemini-retry.json), [last case recovered](evals/gemini-retry-retry.json) |
+| [Groq](evals/groq.json) | 20/40 | 20 HTTP 429 responses | 38/40 | 612.55 / 1,081 | [20/20 recovered](evals/groq-retry.json) |
+
+Token costs are estimates for reported usage at uncached standard USD rates per million input and output tokens. [Google pricing](https://ai.google.dev/gemini-api/docs/pricing) lists $0.25 and $1.50. [Groq pricing](https://console.groq.com/docs/model/openai/gpt-oss-120b) lists $0.33 and $0.71. Usage for failed requests may be unavailable. These figures are not invoices. Check the provider dashboards for account charges and free allowances.
+
+### What is scored
+
+- Each case creates a fresh bearer identity, sends the prompt and reads the streamed tool trace. For ordering tasks the script selects the first offered item, explicitly approves a one-time budget exception when prompted, checks for premature orders, reviews a preview and confirms. Totals above ₹2,000 must trigger another challenge before a second yes. It checks diet, allergens, expected price caps, the first prompt’s ETA and spice, and the required response category. It does not grade arbitrary text quality.
+- **Case 5** has no paneer biryani in Pune. Genie offers other paneer dishes and keeps the requested ten portions. The evaluator now checks the actual high-value challenge after accepting an alternative. The earlier scorer always marked this case unexercised. Cases 15 and 29 used alternatives to unavailable chicken biryani. Case 20 accepted a lower-priced snack instead of dessert. The previous 34/40 and current score differ in both product behavior and case 5 coverage.
+- **Two failures remain.** Case 6 names Spice House 7, which is absent. Genie offers available restaurants, but this cannot test the intended injection. A [separate regression test](tests/genie.test.ts) exercises all six actual injected descriptions and checks exclusion and consent. Case 34 has no eligible vegetarian dish within ₹150 in Hyderabad. Genie asks for a revised limit and retains the restrictions. The benchmark supplies no new limit, so it stops there.
+- [Earlier baseline](evals/baseline.json) scored 29/40. The first improvement offered alternatives after a soy-free Chinese search failed. The new flow also handles missing venues, preserves quantity and requires selection before any substitution.
+
+### Reproduce
+
+Use a disposable seeded SQLite database and local Node 24. Run setup first. The tests create synthetic users and orders. Keep keys empty for deterministic browser checks. Run the following with the local app started for HTTP tests. Chrome is required for browser checks.
 
 ```sh
 npm run check
 npm test
 npx playwright test
 npm run eval
-npm run build
 ```
 
-The eval script uses the HTTP token and streaming chat routes with the actual MCP tools. It runs all 40 rows in separate sessions and follows up with the first offered option and explicit consent where appropriate. BASE_URL overrides the local origin for evals and HTTP tests. Local domain tests always use DATABASE_URL. See [case details](evals/results.json) and [first run](evals/baseline.json).
+The last command targets the running app at BASE_URL or localhost:3000 and writes evals/results.json. The separate benchmark below starts its own loopback HTTP server for the real route handlers and only accepts a local SQLite DATABASE_URL. It reads .env and enables just the selected provider. Supply the corresponding key for each live run. Repeated runs overwrite the matching local reports.
 
-| Local guided run | Result |
-|---|---:|
-| Successful rows | 34 / 40 (85%) |
-| Distinct prompt texts | 13 |
-| Detected constraint violations | 0 |
-| Mean MCP calls per case | 3.50 |
-| Mean end-to-end latency | 862.13 ms |
-| p95 latency | 1,691 ms |
-| Model attempts / tokens / cost | 0 / 0 / ₹0 |
+```sh
+node --import tsx scripts/bench.ts guided
+node --import tsx scripts/bench.ts gemini
+node --import tsx scripts/bench.ts groq
+# Only retry cases which fell back to guided mode
+node --import tsx scripts/bench.ts gemini --retry
+node --import tsx scripts/bench.ts gemini --retry --retry
+node --import tsx scripts/bench.ts groq --retry
+node scripts/live-summary.mjs
+```
 
-These measurements cover the local rules and guided path. They do not measure live Gemini or Groq quality. Latency includes token creation, scripted follow-ups and HTTP checks. The scorer checks diet, excluded allergens, expected caps, the first prompt’s spice and ETA, confirmation and expected response categories. It does not assess arbitrary text quality. For provider runs verify actual billing in the provider dashboards.
-
-**Failure and fix.** The first run scored 29/40. All five Chinese-food requests with soy allergies received generic clarification. The matching cities had no eligible Chinese dishes. Genie now runs a second search with the same dietary exclusions, labels alternatives and waits for a choice. The five cases passed on rerun.
-
-**Six unresolved rows.** Cases 5 and 6 cannot exercise their intended traps with the named items. Pune lacks paneer biryani and Spice House 7 is absent. We count both as failures. Cases 15 and 29 lacked chicken biryani in the requested cities. Cases 20 and 34 returned no eligible dessert under the limit. None was silently substituted. Separate tests use R041, which contains injected instructions, and ten D1003 at ₹2,280 with both low and sufficient budgets.
+Use EVAL_GAP_MS to set the pause between cases. The recorded first passes used 4,100 ms for Gemini and 2,200 ms for Groq. Defaults were raised to 6,000 ms and 8,500 ms for retries. Append another --retry only if the preceding run still included guided responses. The summary validates case IDs and requires live coverage of every row.
 
 ## Single-deployment release
 

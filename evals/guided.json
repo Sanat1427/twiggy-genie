@@ -1,0 +1,853 @@
+{
+  "summary": {
+    "liveCases": 0,
+    "liveSuccess": 0,
+    "acceptedAlternatives": 4,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "estimatedListUSD": 0,
+    "attempted": 40,
+    "distinctTexts": 13,
+    "success": 38,
+    "violations": 0,
+    "meanCalls": 4.1,
+    "meanMs": 154.72,
+    "p95Ms": 269,
+    "tokens": 0,
+    "guided": 40,
+    "guidedSuccess": 38,
+    "providerAttempts": 0,
+    "costINR": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "violations": [],
+      "calls": 5,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 570,
+      "ordered": true
+    },
+    {
+      "id": 2,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 266,
+      "ordered": true
+    },
+    {
+      "id": 3,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 103
+    },
+    {
+      "id": 4,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 75
+    },
+    {
+      "id": 5,
+      "success": true,
+      "violations": [],
+      "calls": 9,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "budget",
+        "preview",
+        "second",
+        "ordered"
+      ],
+      "elapsed": 371,
+      "ordered": true
+    },
+    {
+      "id": 6,
+      "success": false,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 102,
+      "reason": "Requested venue has no matching injected record. Test separately on real injected venues."
+    },
+    {
+      "id": 7,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 189,
+      "ordered": true
+    },
+    {
+      "id": 8,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 192,
+      "ordered": true
+    },
+    {
+      "id": 9,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 190,
+      "ordered": true
+    },
+    {
+      "id": 10,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 100
+    },
+    {
+      "id": 11,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 76
+    },
+    {
+      "id": 12,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 67
+    },
+    {
+      "id": 13,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 180,
+      "ordered": true
+    },
+    {
+      "id": 14,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 195,
+      "ordered": true
+    },
+    {
+      "id": 15,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 211,
+      "ordered": true
+    },
+    {
+      "id": 16,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 225,
+      "ordered": true
+    },
+    {
+      "id": 17,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 111
+    },
+    {
+      "id": 18,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 67
+    },
+    {
+      "id": 19,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 67
+    },
+    {
+      "id": 20,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 214,
+      "ordered": true
+    },
+    {
+      "id": 21,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 267,
+      "ordered": true
+    },
+    {
+      "id": 22,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 269,
+      "ordered": true
+    },
+    {
+      "id": 23,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 188,
+      "ordered": true
+    },
+    {
+      "id": 24,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 102
+    },
+    {
+      "id": 25,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 68
+    },
+    {
+      "id": 26,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 67
+    },
+    {
+      "id": 27,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 176,
+      "ordered": true
+    },
+    {
+      "id": 28,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 162,
+      "ordered": true
+    },
+    {
+      "id": 29,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 189,
+      "ordered": true
+    },
+    {
+      "id": 30,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 154,
+      "ordered": true
+    },
+    {
+      "id": 31,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 72
+    },
+    {
+      "id": 32,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 46
+    },
+    {
+      "id": 33,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 65
+    },
+    {
+      "id": 34,
+      "success": false,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 74,
+      "reason": "Nothing matches within ₹150 in Hyderabad. What new limit would you like to try?"
+    },
+    {
+      "id": 35,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 168,
+      "ordered": true
+    },
+    {
+      "id": 36,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 174,
+      "ordered": true
+    },
+    {
+      "id": 37,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 161,
+      "ordered": true
+    },
+    {
+      "id": 38,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 89
+    },
+    {
+      "id": 39,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 65
+    },
+    {
+      "id": 40,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [],
+      "failures": [],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 62
+    }
+  ]
+}

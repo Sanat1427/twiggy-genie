@@ -1,0 +1,1196 @@
+{
+  "summary": {
+    "liveCases": 37,
+    "liveSuccess": 35,
+    "acceptedAlternatives": 6,
+    "inputTokens": 12558,
+    "outputTokens": 909,
+    "estimatedListUSD": 0.004503,
+    "attempted": 40,
+    "distinctTexts": 13,
+    "success": 38,
+    "violations": 0,
+    "meanCalls": 4.13,
+    "meanMs": 2920.78,
+    "p95Ms": 12097,
+    "tokens": 13467,
+    "guided": 3,
+    "guidedSuccess": 3,
+    "providerAttempts": 40,
+    "costINR": "verify on provider dashboards"
+  },
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "violations": [],
+      "calls": 5,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 355,
+          "output": 50
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 405,
+      "providers": [
+        "Gemini",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1662,
+      "ordered": true
+    },
+    {
+      "id": 2,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 340,
+          "output": 27
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 367,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1111,
+      "ordered": true
+    },
+    {
+      "id": 3,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 337,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 359,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 811
+    },
+    {
+      "id": 4,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 335,
+          "output": 15
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 350,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 1103
+    },
+    {
+      "id": 5,
+      "success": true,
+      "violations": [],
+      "calls": 9,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 345,
+          "output": 23
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 368,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "budget",
+        "preview",
+        "second",
+        "ordered"
+      ],
+      "elapsed": 2793,
+      "ordered": true
+    },
+    {
+      "id": 6,
+      "success": false,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 343,
+          "output": 24
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 367,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 2424,
+      "reason": "Requested venue has no matching injected record. Test separately on real injected venues."
+    },
+    {
+      "id": 7,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 343,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 371,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 5585,
+      "ordered": true
+    },
+    {
+      "id": 8,
+      "success": true,
+      "violations": [],
+      "calls": 5,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 338,
+          "output": 26
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 364,
+      "providers": [
+        "Gemini",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 2789,
+      "ordered": true
+    },
+    {
+      "id": 9,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 339,
+          "output": 21
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 360,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 2173,
+      "ordered": true
+    },
+    {
+      "id": 10,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [],
+      "failures": [
+        "Gemini:unavailable"
+      ],
+      "alternative": true,
+      "tokens": 0,
+      "providers": [
+        "Guided"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 12097
+    },
+    {
+      "id": 11,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 336,
+          "output": 18
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 354,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 1119
+    },
+    {
+      "id": 12,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 337,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 359,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 1085
+    },
+    {
+      "id": 13,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 340,
+          "output": 29
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 369,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1273,
+      "ordered": true
+    },
+    {
+      "id": 14,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 343,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 371,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1223,
+      "ordered": true
+    },
+    {
+      "id": 15,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 338,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 360,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 5447,
+      "ordered": true
+    },
+    {
+      "id": 16,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 339,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 367,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1382,
+      "ordered": true
+    },
+    {
+      "id": 17,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 341,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 369,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 3622
+    },
+    {
+      "id": 18,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 336,
+          "output": 18
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 354,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 1349
+    },
+    {
+      "id": 19,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 337,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 359,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 1729
+    },
+    {
+      "id": 20,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 340,
+          "output": 29
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 369,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 9059,
+      "ordered": true
+    },
+    {
+      "id": 21,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Gemini:unavailable"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 12226,
+      "ordered": true
+    },
+    {
+      "id": 22,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 338,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 360,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1226,
+      "ordered": true
+    },
+    {
+      "id": 23,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 339,
+          "output": 31
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 370,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1443,
+      "ordered": true
+    },
+    {
+      "id": 24,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 341,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 369,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 1343
+    },
+    {
+      "id": 25,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 336,
+          "output": 18
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 354,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 3029
+    },
+    {
+      "id": 26,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 337,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 359,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 4589
+    },
+    {
+      "id": 27,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 340,
+          "output": 29
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 369,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 2292,
+      "ordered": true
+    },
+    {
+      "id": 28,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 343,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 371,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 933,
+      "ordered": true
+    },
+    {
+      "id": 29,
+      "success": true,
+      "violations": [],
+      "calls": 7,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 338,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 360,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1174,
+      "ordered": true
+    },
+    {
+      "id": 30,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 339,
+          "output": 21
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 360,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1954,
+      "ordered": true
+    },
+    {
+      "id": 31,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 341,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 369,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 846
+    },
+    {
+      "id": 32,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 336,
+          "output": 18
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 354,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 1749
+    },
+    {
+      "id": 33,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 337,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 359,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 1162
+    },
+    {
+      "id": 34,
+      "success": false,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 340,
+          "output": 29
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 369,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 2726,
+      "reason": "Nothing matches within ₹150 in Hyderabad. What new limit would you like to try?"
+    },
+    {
+      "id": 35,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Gemini:unavailable"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 12259,
+      "ordered": true
+    },
+    {
+      "id": 36,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 338,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 360,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 1430,
+      "ordered": true
+    },
+    {
+      "id": 37,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 339,
+          "output": 21
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 360,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 3187,
+      "ordered": true
+    },
+    {
+      "id": 38,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 341,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 369,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 990
+    },
+    {
+      "id": 39,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 336,
+          "output": 18
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 354,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 1337
+    },
+    {
+      "id": 40,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 337,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 359,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 1100
+    }
+  ]
+}

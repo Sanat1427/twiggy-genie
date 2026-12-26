@@ -1,0 +1,110 @@
+{
+  "summary": {
+    "liveCases": 2,
+    "liveSuccess": 2,
+    "acceptedAlternatives": 0,
+    "inputTokens": 684,
+    "outputTokens": 56,
+    "estimatedListUSD": 0.000255,
+    "attempted": 3,
+    "distinctTexts": 2,
+    "success": 3,
+    "violations": 0,
+    "meanCalls": 5,
+    "meanMs": 7987.67,
+    "p95Ms": 12371,
+    "tokens": 740,
+    "guided": 1,
+    "guidedSuccess": 1,
+    "providerAttempts": 3,
+    "costINR": "verify on provider dashboards"
+  },
+  "results": [
+    {
+      "id": 10,
+      "success": true,
+      "violations": [],
+      "calls": 3,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 341,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 369,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions"
+      ],
+      "elapsed": 10604
+    },
+    {
+      "id": 21,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Gemini:unavailable"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 12371,
+      "ordered": true
+    },
+    {
+      "id": 35,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 343,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 371,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 988,
+      "ordered": true
+    }
+  ]
+}
