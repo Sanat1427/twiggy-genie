@@ -9,16 +9,13 @@
     "setup": "node scripts/schema.mjs && prisma db push --skip-generate && tsx scripts/seed.ts",
     "test": "tsx --test tests/*.test.ts",
     "eval": "tsx scripts/eval.ts",
-    "check": "tsc --noEmit",
-    "prebuild": "node scripts/voice.mjs",
-    "predev": "node scripts/voice.mjs"
+    "check": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
   "dependencies": {
     "@ai-sdk/google": "^3.0.156",
     "@ai-sdk/groq": "^3.0.86",
-    "@huggingface/transformers": "^3.8.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@prisma/client": "^6.19.3",
     "@tailwindcss/postcss": "^4.3.5",

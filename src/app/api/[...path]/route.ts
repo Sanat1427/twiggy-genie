@@ -1,4 +1,4 @@
-import { transcribe } from "@/genie/transcribe";
+import { transcribe, voiceSession } from "@/genie/transcribe";
 import { trending } from "@/commerce/trending";
 import { weather } from "@/genie/weather";
 import { auth, identity, origin, error, token } from "@/auth/session";
@@ -31,6 +31,8 @@ async function route(req: Request) {
     const url = new URL(req.url),
       path = url.pathname.slice(5),
       method = req.method;
+    if (method === "POST" && path === "voice/session")
+      return await voiceSession(req);
     if (method === "POST" && path === "voice/transcribe")
       return await transcribe(req, url.searchParams.get("language"));
     let a: any = Object.fromEntries(url.searchParams);

@@ -83,7 +83,7 @@ test.use({
     ],
   },
 });
-test("transcribes a prerecorded microphone request and leaves it unsent", async ({
+test("before city selection the microphone routes to Groq and never auto-sends", async ({
   page,
 }) => {
   test.skip(
@@ -93,7 +93,9 @@ test("transcribes a prerecorded microphone request and leaves it unsent", async 
   let uploads = 0;
   await page.route("**/api/voice/transcribe**", (route) => {
     uploads++;
-    return route.abort();
+    expect(route.request().headers()["x-voice-pass"]).toBeTruthy();
+    expect(route.request().url()).toContain("language=en");
+    return route.fulfill({ json: { text: "Order a pizza" } });
   });
   test.setTimeout(140000);
   await page.goto(process.env.BASE_URL || "http://127.0.0.1:3000");
@@ -114,7 +116,7 @@ test("transcribes a prerecorded microphone request and leaves it unsent", async 
     page.getByPlaceholder("Ask Genie", { exact: false }),
   ).toHaveValue(/pizza/i);
   await expect(page.locator(".user")).toHaveCount(0);
-  expect(uploads).toBe(0);
+  expect(uploads).toBe(1);
 });
 test("returning user signs in from the cart and must review it", async ({
   page,
@@ -398,7 +400,7 @@ test("a delivered order stays in history and leaves subsequent chats", async ({
   await expect(page.locator(".delivery")).toHaveCount(0);
 });
 
-test("fast microphone requires opt-in, keeps the draft and falls back locally on quota errors", async ({
+test("Groq is the only voice path and keeps the draft on quota errors", async ({
   page,
 }) => {
   test.skip(!existsSync(recording), "Requires the pizza test recording");
@@ -419,9 +421,10 @@ test("fast microphone requires opt-in, keeps the draft and falls back locally on
     return route.fulfill({ status: 429 });
   });
   await page.goto(base);
-  const fast = page.getByLabel(/Fast voice/);
-  await expect(fast).not.toBeChecked();
-  await fast.check();
+  await expect(page.getByLabel(/Fast voice/)).toHaveCount(0);
+  await expect(
+    page.getByText("Audio goes to Groq for transcription"),
+  ).toBeVisible();
   const language = page.getByLabel("Voice language");
   await language.selectOption("hindi");
   const input = page.getByPlaceholder("Ask Genie", { exact: false });
@@ -430,16 +433,16 @@ test("fast microphone requires opt-in, keeps the draft and falls back locally on
     await page.getByLabel("Voice input", { exact: true }).click();
     const stop = page.getByText("Done", { exact: true });
     await expect(stop).toBeVisible();
-    await expect(fast).toBeDisabled();
+    await expect(language).toBeDisabled();
     await page.waitForTimeout(3700);
     await stop.click();
   };
   await record();
   await expect(input).toHaveValue("Dinner दो डोसा");
   await language.selectOption("english");
-  await input.fill("");
   await record();
-  await expect(input).toHaveValue(/pizza/i, { timeout: 50000 });
+  await expect(page.getByText(/Groq voice is busy/)).toBeVisible();
+  await expect(input).toHaveValue("Dinner दो डोसा");
   expect(uploads).toBe(2);
   await expect(page.locator(".user")).toHaveCount(0);
 });

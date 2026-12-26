@@ -1,11 +1,41 @@
-import { check, db, hash } from "@/commerce/core";
+import { check, db, hash, secret } from "@/commerce/core";
 import { identity } from "@/auth/session";
 import { maxSamples, wav } from "./audio";
 
+// A short-lived, single-use voice pass gives pre-city visitors no cart or menu access.
+const minute = () => Math.floor(Date.now() / 60000);
+const address = (req: Request) => req.headers.get("x-real-ip") || "local";
+const passKey = (value: string) => hash("dictation:" + value);
+export async function voiceSession(req: Request) {
+  const bucket = hash("voice-session:" + address(req) + ":" + minute());
+  const limit = await db.rate.upsert({
+    where: { key: bucket },
+    create: { key: bucket, count: 1 },
+    update: { count: { increment: 1 } },
+  });
+  check(limit.count <= 20, "LIMIT", "Please retry later.", 429);
+  const pass = secret();
+  await db.rate.create({ data: { key: passKey(pass), count: minute() } });
+  return Response.json(
+    { pass },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+async function speaker(req: Request) {
+  const pass = req.headers.get("x-voice-pass");
+  if (!pass) return identity(req);
+  check(pass.length <= 128, "AUTH", "Voice session required.", 401);
+  const claim = await db.rate.deleteMany({
+    where: { key: passKey(pass), count: { gte: minute() - 1 } },
+  });
+  check(claim.count === 1, "AUTH", "Voice session expired.", 401);
+  return "visitor:" + address(req);
+}
+
 export async function transcribe(req: Request, language: string | null) {
-  const id = await identity(req);
+  const id = await speaker(req);
   const key = process.env.GROQ_API_KEY?.trim();
-  check(key, "OFFLINE", "Fast voice unavailable.", 503);
+  check(key, "OFFLINE", "Groq transcription unavailable.", 503);
   check(
     language === "en" || language === "hi",
     "LANGUAGE",
@@ -62,7 +92,8 @@ export async function transcribe(req: Request, language: string | null) {
       cache: "no-store",
     },
   );
-  check(response.ok, "OFFLINE", "Fast voice unavailable.", 503);
+  check(response.status !== 429, "LIMIT", "Please retry later.", 429);
+  check(response.ok, "OFFLINE", "Groq transcription unavailable.", 503);
   const { text } = await response.json();
   check(
     typeof text === "string" && text.trim().length > 0 && text.length <= 800,

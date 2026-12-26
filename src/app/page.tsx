@@ -169,7 +169,6 @@ export default function Home() {
     [history, Y] = useState<any[]>([]),
     [link, I] = useState(""),
     [dictating, setDictating] = useState(false),
-    [fastVoice, setFastVoice] = useState(false),
     [voiceLanguage, setLanguage] = useState("english"),
     [pick, setPick] = useState<any>(null),
     [voice, S] = useState(false),
@@ -306,7 +305,6 @@ export default function Home() {
       api("cart"),
       api("orders"),
     ]);
-    setFastVoice(false);
     setP(account);
     F(account);
     C(loaded.cart);
@@ -1117,7 +1115,7 @@ export default function Home() {
                 <VoiceInput
                   language={voiceLanguage}
                   onActive={setDictating}
-                  fast={fastVoice && !!p.city}
+                  needsVoicePass={!p.city}
                   disabled={busy || !ready}
                   focus={() => composer.current?.focus()}
                   onText={(transcript) =>
@@ -1148,26 +1146,7 @@ export default function Home() {
                   <option value="english">English</option>
                   <option value="hindi">हिन्दी</option>
                 </select>
-                {p.city ? (
-                  <label>
-                    <input
-                      type="checkbox"
-                      disabled={dictating}
-                      checked={fastVoice}
-                      onChange={(e) => setFastVoice(e.target.checked)}
-                    />{" "}
-                    Fast voice · Send audio to Groq
-                  </label>
-                ) : (
-                  <button
-                    className="link"
-                    type="button"
-                    disabled={dictating}
-                    onClick={() => askCity()}
-                  >
-                    Set city for fast voice
-                  </button>
-                )}
+                <span>Audio goes to Groq for transcription</span>
               </div>
               <small className="foot">
                 Genie asks before ordering · Simulated delivery

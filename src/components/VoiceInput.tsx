@@ -16,19 +16,20 @@ const issues: Record<string, string> = {
     "This browser doesn’t provide microphone recording. Open the app in Chrome or Edge, or attach a short recording.",
   silent:
     "I didn’t hear any speech. Move closer to the microphone and try again.",
-  model: "Voice recognition couldn’t load. Check your connection and retry.",
+  model: "Groq couldn’t transcribe this recording. Retry or type your order.",
+  limit: "Groq voice is busy. Retry in a minute or type your order.",
   audio: "I couldn’t read this audio. Try a WAV, MP3 or WebM up to 20 seconds.",
 };
 export function VoiceInput({
   language,
-  fast,
+  needsVoicePass,
   onActive,
   onText,
   focus,
   disabled,
 }: {
   language: string;
-  fast: boolean;
+  needsVoicePass: boolean;
   onActive: (active: boolean) => void;
   onText: (s: string) => void;
   focus: () => void;
@@ -38,8 +39,7 @@ export function VoiceInput({
     [message, say] = useState(""),
     [elapsed, time] = useState(0);
   const pending = useRef<AbortController | null>(null);
-  const worker = useRef<Worker | null>(null),
-    file = useRef<HTMLInputElement>(null),
+  const file = useRef<HTMLInputElement>(null),
     rec = useRef<MediaRecorder | null>(null),
     stream = useRef<MediaStream | null>(null),
     serial = useRef(0),
@@ -59,8 +59,6 @@ export function VoiceInput({
     pending.current?.abort();
     pending.current = null;
     release();
-    worker.current?.terminate();
-    worker.current = null;
   }
   useEffect(() => {
     onActive(mode !== "idle" && mode !== "error");
@@ -86,26 +84,19 @@ export function VoiceInput({
     set("error");
     focus();
   }
-  function localEngine() {
-    return (worker.current ??= new Worker("/voice/transcribe.js", {
-      type: "module",
-    }));
-  }
-  function warmUp() {
+  async function voicePass() {
+    if (!needsVoicePass) return "";
     try {
-      const engine = localEngine();
-      engine.onerror = () => {
-        if (worker.current === engine) {
-          engine.terminate();
-          worker.current = null;
-        }
-      };
-      engine.postMessage({ warm: true });
+      const res = await fetch("/api/voice/session", {
+        method: "POST",
+        signal: AbortSignal.timeout(5000),
+      });
+      return res.ok ? (await res.json()).pass : "";
     } catch {
-      /* Retry on Done if the browser couldn't start the worker yet. */
+      return "";
     }
   }
-  async function transcribe(blob: Blob) {
+  async function transcribe(blob: Blob, pass = voicePass()) {
     const run = ++serial.current;
     set("transcribe");
     say("Checking audio…");
@@ -123,64 +114,49 @@ export function VoiceInput({
       }
       const samples = prepareSpeech(mono);
       if (!samples) return fail("silent");
-      if (fast) {
-        say("Transcribing with Groq…");
-        const controller = new AbortController();
-        pending.current = controller;
-        timeout.current = window.setTimeout(() => controller.abort(), 8000);
-        try {
-          const response = await fetch(
-            "/api/voice/transcribe?language=" +
-              (language === "hindi" ? "hi" : "en"),
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/octet-stream" },
-              body: pcm16(samples),
-              signal: controller.signal,
+      say("Transcribing with Groq…");
+      const ticket = await pass;
+      if (run !== serial.current) return;
+      if (needsVoicePass && !ticket) return fail("model");
+      const controller = new AbortController();
+      pending.current = controller;
+      timeout.current = window.setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(
+          "/api/voice/transcribe?language=" +
+            (language === "hindi" ? "hi" : "en"),
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/octet-stream",
+              ...(ticket ? { "X-Voice-Pass": ticket } : {}),
             },
-          );
-          if (response.ok) {
-            const { text } = await response.json();
-            if (run !== serial.current) return;
-            if (typeof text === "string" && text.trim()) {
-              set("idle");
-              onText(text.trim());
-              focus();
-              return;
-            }
-          }
-        } catch {
-          /* An outage or timeout still permits private transcription. */
-        } finally {
-          if (run === serial.current) {
-            window.clearTimeout(timeout.current);
-            pending.current = null;
+            body: pcm16(samples),
+            signal: controller.signal,
+          },
+        );
+        if (run !== serial.current) return;
+        if (response.status === 429) return fail("limit");
+        if (response.ok) {
+          const { text } = await response.json();
+          if (run !== serial.current) return;
+          if (typeof text === "string" && text.trim()) {
+            set("idle");
+            onText(text.trim());
+            focus();
+            return;
           }
         }
-        if (run !== serial.current) return;
-        say("Fast mode unavailable · Switching to this device…");
-      } else say("Preparing private transcription…");
-      const engine = localEngine();
-      timeout.current = window.setTimeout(() => {
+      } catch {
         if (run === serial.current) fail("model");
-      }, 45000);
-      engine.onerror = () => {
-        if (run === serial.current) fail("model");
-      };
-      engine.onmessage = ({ data }) => {
-        if (run !== serial.current) return;
-        if (data.progress) {
-          say(data.progress);
-          return;
+        return;
+      } finally {
+        if (run === serial.current) {
+          window.clearTimeout(timeout.current);
+          pending.current = null;
         }
-        window.clearTimeout(timeout.current);
-        if (data.error) return fail("model");
-        if (!data.text) return fail("silent");
-        set("idle");
-        onText(data.text);
-        focus();
-      };
-      engine.postMessage({ samples, language }, [samples.buffer]);
+      }
+      if (run === serial.current) fail("model");
     } catch {
       if (run === serial.current) fail("audio");
     }
@@ -222,6 +198,7 @@ export function VoiceInput({
       }
       stream.current = source;
       const recorder = (rec.current = new MediaRecorder(source));
+      const pass = voicePass();
       const parts: Blob[] = [];
       recorder.ondataavailable = (e) => {
         if (e.data.size) parts.push(e.data);
@@ -232,10 +209,9 @@ export function VoiceInput({
       recorder.onstop = () => {
         if (serial.current !== run) return;
         release();
-        void transcribe(new Blob(parts, { type: recorder.mimeType }));
+        void transcribe(new Blob(parts, { type: recorder.mimeType }), pass);
       };
       recorder.start();
-      if (!fast && !worker.current) warmUp();
       time(0);
       set("record");
       timeout.current = window.setTimeout(stop, 20000);
@@ -254,8 +230,7 @@ export function VoiceInput({
                 <AudioLines size={20} /> Listening · 0:
                 {String(elapsed).padStart(2, "0")} / 0:20{" "}
                 <small>
-                  {fast ? "Fast · Groq" : "On device"} ·{" "}
-                  {language === "hindi" ? "हिन्दी" : "English"}
+                  Groq · {language === "hindi" ? "हिन्दी" : "English"}
                 </small>
               </>
             ) : (
@@ -314,7 +289,7 @@ export function VoiceInput({
       />
       <button
         type="button"
-        title={recording ? "Stop and transcribe" : "Speak your order"}
+        title={recording ? "Stop and transcribe" : "Speak your order with Groq"}
         aria-label={recording ? "Stop and transcribe" : "Voice input"}
         className={"plain voice-trigger " + mode}
         disabled={disabled || mode === "transcribe" || mode === "request"}

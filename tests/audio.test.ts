@@ -32,3 +32,21 @@ test("unauthenticated audio is rejected before transcription", async () => {
   );
   assert.equal(response.status, 401);
 });
+
+test("voice-only passes expire after use and cannot access commerce", async () => {
+  const base = (process.env.BASE_URL || "http://127.0.0.1:3000") + "/api/";
+  const { pass } = await (
+    await fetch(base + "voice/session", { method: "POST" })
+  ).json();
+  assert(pass);
+  const headers = { "x-voice-pass": pass };
+  assert.equal((await fetch(base + "cart", { headers })).status, 401);
+  const submit = () =>
+    fetch(base + "voice/transcribe?language=en", {
+      method: "POST",
+      headers,
+      body: new Uint8Array(5),
+    });
+  assert([400, 503].includes((await submit()).status));
+  assert.equal((await submit()).status, 401);
+});

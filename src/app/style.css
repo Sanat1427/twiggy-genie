@@ -1924,15 +1924,7 @@ article .row:last-child {
   border-radius: 8px;
   color: var(--ink);
 }
-.dictation-settings label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-.dictation-settings input {
-  accent-color: var(--ink);
-}
+
 .voice-panel.record small {
   width: 100%;
   font-size: 12px;
