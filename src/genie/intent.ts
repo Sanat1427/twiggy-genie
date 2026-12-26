@@ -32,7 +32,7 @@ export async function understand(text: string, context: string) {
       key: process.env.GEMINI_API_KEY,
       model: () =>
         createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })(
-          process.env.GEMINI_MODEL || "gemini-2.5-flash",
+          process.env.GEMINI_MODEL || "gemini-3.1-flash-lite",
         ),
     },
     {

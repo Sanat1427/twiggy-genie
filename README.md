@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+[Open Genie](https://twiggy-genie-peach-xi.vercel.app) · [GitHub repository](https://github.com/Sanat1427/twiggy-genie) · [MCP endpoint](https://twiggy-genie-peach-xi.vercel.app/mcp) (requires a bearer token)
+
 Order from a six-city catalogue using Genie or an MCP client. This competition demo simulates delivery. It never charges a card or sends food.
 
 ![Genie desktop](docs/genie.png)
@@ -98,4 +100,4 @@ These measurements cover the local rules and guided path. They do not measure li
 3. Import the repository into one eligible Vercel project with Node 24. Set the same DATABASE_URL and optional free model keys as server-only variables. Set APP_ORIGIN to the exact HTTPS origin if required by a proxy. Use `npm run build`. The deployment requires PostgreSQL and never downloads the catalogue at runtime.
 4. Test the public root and /mcp from outside the deployment with a fresh token. Ensure platform login protection does not block evaluation. Check service quotas, usage and database availability before judging.
 
-**Verification boundary.** Local SQLite, official SDK client and Inspector CLI were exercised. Hosted PostgreSQL, live model calls, physical voice devices and public deployment require separate verification. See [architecture](ARCHITECTURE.md) for API mappings, security assumptions and design references.
+**Verification boundary.** The public Vercel deployment uses Neon PostgreSQL with 120 restaurants and 3,000 dishes. Live checks covered guest checkout rejection, token issuance, authenticated MCP tool discovery, menu filtering, cart changes and checkout preview. The local checks also exercised SQLite and Inspector CLI. Model availability depends on provider credentials and quota. Physical voice devices remain unverified. See [architecture](ARCHITECTURE.md) for API mappings, security assumptions and design references.
