@@ -133,6 +133,7 @@ export default function Home() {
     [drawer, D] = useState(false),
     [toast, E] = useState(""),
     [mode, V] = useState(""),
+    [originLabel, setOriginLabel] = useState(""),
     [venues, setVenues] = useState<any[]>([]),
     [restaurant, setRestaurant] = useState<any>(null),
     [loading, setLoading] = useState(false),
@@ -410,7 +411,10 @@ export default function Home() {
     setLoading(true);
     try {
       const x = await api("restaurants/directory");
-      if (id === requestId.current) setVenues(x.restaurants);
+      if (id === requestId.current) {
+        setVenues(x.restaurants);
+        setOriginLabel(x.origin);
+      }
     } catch (e) {
       err(e);
       M("");
@@ -982,7 +986,12 @@ export default function Home() {
                   {loading ? (
                     <p role="status">Loading…</p>
                   ) : modal === "venues" ? (
-                    <RestaurantList city={p.city} rows={venues} select={menu} />
+                    <RestaurantList
+                      origin={originLabel}
+                      city={p.city}
+                      rows={venues}
+                      select={menu}
+                    />
                   ) : (
                     <>
                       {restaurant && (

@@ -1,5 +1,12 @@
 import { auth, identity, origin, error, token } from "@/auth/session";
-import { db, hash, check, profile, Tool, Venue } from "@/commerce/core";
+import {
+  db,
+  hash,
+  check,
+  profile,
+  Tool,
+  restaurantSummary,
+} from "@/commerce/core";
 import { groupAction, timeline } from "@/commerce/service";
 import { invoke } from "@/mcp/tools";
 import { NextResponse } from "next/server";
@@ -63,26 +70,53 @@ async function route(req: Request) {
     if (method === "GET" && path === "restaurants/directory") {
       const user = await db.user.findUniqueOrThrow({
         where: { id },
-        select: { profile: true },
+        select: { profile: true, group: { select: { host: true } } },
       });
-      const { city } = profile.parse(JSON.parse(user.profile));
+      const customer = profile.parse(JSON.parse(user.profile));
+      const destination = user.group
+        ? profile.parse(
+            JSON.parse(
+              (
+                await db.user.findUniqueOrThrow({
+                  where: { id: user.group.host },
+                  select: { profile: true },
+                })
+              ).profile,
+            ),
+          )
+        : customer;
+      const deliveryProfile = {
+        ...customer,
+        lat: destination.lat,
+        lng: destination.lng,
+      };
       const rows = await db.restaurant.findMany({
-        where: { city },
-        select: { data: true },
+        where: { city: customer.city },
+        select: { data: true, dishes: { select: { data: true } } },
       });
       const restaurants = rows
-        .map((row) => {
-          const { id, name, cuisine, rating, is_open, open_hours }: Venue =
-            JSON.parse(row.data);
-          return { id, name, cuisine, rating, is_open, open_hours };
-        })
+        .map((row) =>
+          restaurantSummary(
+            JSON.parse(row.data),
+            row.dishes.map((d) => JSON.parse(d.data)),
+            deliveryProfile,
+          ),
+        )
         .sort(
           (a, b) =>
             Number(b.is_open) - Number(a.is_open) ||
             b.rating - a.rating ||
             a.name.localeCompare(b.name),
         );
-      return send({ restaurants });
+      return send({
+        restaurants,
+        origin:
+          destination.lat == null
+            ? "city centre"
+            : user.group
+              ? "group host’s location"
+              : "your location",
+      });
     }
     if (path === "profile") {
       const u = await db.user.findUniqueOrThrow({ where: { id } });

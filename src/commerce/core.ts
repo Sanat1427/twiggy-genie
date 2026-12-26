@@ -104,7 +104,7 @@ export function safe(d: Dish, p: Profile) {
     !(p.allergens.includes("egg") && d.veg_type === "egg")
   );
 }
-export function eta(r: Venue, d: Dish, p: Profile) {
+export function distanceKm(r: Venue, p: Profile) {
   const [lat, lng] = cities[p.city],
     rad = Math.PI / 180,
     a = p.lat ?? lat,
@@ -114,7 +114,28 @@ export function eta(r: Venue, d: Dish, p: Profile) {
     Math.cos(a * rad) *
       Math.cos(r.lat * rad) *
       Math.sin(((b - r.lng) * rad) / 2) ** 2;
-  return d.prep_minutes + Math.ceil(6371 * 2 * Math.asin(Math.sqrt(h)) * 3);
+  return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+export function eta(r: Venue, d: Dish, p: Profile) {
+  return d.prep_minutes + Math.ceil(distanceKm(r, p) * 3);
+}
+export function restaurantSummary(r: Venue, dishes: Dish[], p: Profile) {
+  const times = r.is_open
+    ? dishes.filter((d) => safe(d, p)).map((d) => eta(r, d, p))
+    : [];
+  const { id, name, cuisine, rating, is_open, open_hours } = r;
+  return {
+    id,
+    name,
+    cuisine,
+    rating,
+    is_open,
+    open_hours,
+    distance_km: distanceKm(r, p),
+    delivery: times.length
+      ? { min: Math.min(...times), max: Math.max(...times) }
+      : null,
+  };
 }
 export const constraints = z.object({
   diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),

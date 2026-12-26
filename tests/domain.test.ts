@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { db, profile, safe, hash } from "../src/commerce/core";
+import {
+  db,
+  profile,
+  safe,
+  hash,
+  restaurantSummary,
+  eta,
+} from "../src/commerce/core";
 import { runTool, timeline, groupAction } from "../src/commerce/service";
 const read = (n: string) => JSON.parse(readFileSync(n + ".json", "utf8"));
 const ds = read("dishes"),
@@ -147,4 +154,34 @@ test("every menu entry has a local dish photo", () => {
   assert.equal(files.size, 46);
   for (const f of files)
     assert.equal(readFileSync(f).toString("ascii", 8, 12), "WEBP");
+});
+
+test("restaurant distances and ETA range use the delivery point and matching menu", () => {
+  const r = { ...rs[0], is_open: true };
+  const p = profile.parse({
+    city: r.city,
+    lat: r.lat,
+    lng: r.lng,
+    diet: "veg",
+    allergens: ["peanut"],
+  });
+  const dishes = [10, 20, 60].map((prep_minutes, i) => ({
+    ...ds[0],
+    prep_minutes,
+    veg_type: "veg",
+    allergens: i === 2 ? ["peanut"] : [],
+  }));
+  const summary = restaurantSummary(r, dishes, p);
+  assert.equal(summary.distance_km, 0);
+  assert.deepEqual(summary.delivery, { min: 10, max: 20 });
+  const away = { ...p, lat: p.lat! + 0.01 };
+  const other = restaurantSummary(r, dishes, away);
+  assert.ok(Math.abs(other.distance_km - 1.112) < 0.001);
+  assert.equal(other.delivery?.min, eta(r, dishes[0], away));
+  assert.equal(other.delivery?.max, 24);
+  assert.equal(
+    restaurantSummary({ ...r, is_open: false }, dishes, p).delivery,
+    null,
+  );
+  assert.equal(restaurantSummary(r, [dishes[2]], p).delivery, null);
 });

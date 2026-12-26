@@ -158,7 +158,20 @@ test("restaurant directory requires a location and searches only the selected me
   await dialog.getByText("Mumbai", { exact: true }).click();
   const query = dialog.getByPlaceholder("Search restaurants or cuisines");
   await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
+  await expect(dialog.getByText(/from city centre/)).toBeVisible();
+  await expect(dialog.locator(".venue-grid img")).toHaveCount(20);
+  await expect(dialog.locator(".venue-grid img").first()).toHaveJSProperty(
+    "complete",
+    true,
+  );
+  expect(
+    await dialog
+      .locator(".venue-grid img")
+      .first()
+      .evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
   await query.fill("dosa express 2");
+  await expect(dialog.locator(".venue-stats").first()).toContainText(/km.*min/);
   await dialog.getByText("Dosa Express 2", { exact: true }).click();
   await expect(dialog.locator("article").first()).toBeVisible();
   await expect(dialog.locator("article .link").first()).toContainText(
@@ -195,7 +208,10 @@ test("device location requires confirmation before opening nearby menus", async 
   await dialog.getByText("Use my location").click();
   await expect(dialog.locator(".venue-grid")).toHaveCount(0);
   await dialog.getByText("Confirm Pune").click();
-  await expect(dialog.getByRole("heading", { name: "Restaurants in Pune" })).toBeVisible();
+  await expect(dialog.getByText(/from your location/)).toBeVisible();
+  await expect(
+    dialog.getByRole("heading", { name: "Restaurants in Pune" }),
+  ).toBeVisible();
   await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
   expect(
     (
