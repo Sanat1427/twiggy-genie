@@ -79,3 +79,43 @@ test("allergen, limits, idempotent write and stale preview", async () => {
   await call("place_order", { confirmation_id: first.confirmation_id }, true);
   await client.close();
 });
+
+test("MCP excludes dairy across searches, swaps and atomic adds", async () => {
+  const { call, client } = await session();
+  try {
+    await call("add_to_cart", { dish_id: "D1001", allergens: ["milk"] });
+    const menu = await call("get_menu", {
+      restaurant_id: "R041",
+      allergens: [],
+    });
+    assert(
+      menu.dishes.length &&
+        menu.dishes.every((d: any) => !d.allergens.includes("dairy")),
+    );
+    await call(
+      "add_to_cart",
+      {
+        dish_id: "D1003",
+        operation: "swap",
+        replace_id: "D1001",
+        allergens: [],
+      },
+      true,
+    );
+    await call(
+      "add_to_cart",
+      {
+        dish_id: "D1001",
+        additional_items: [{ dish_id: "D1003", quantity: 1 }],
+      },
+      true,
+    );
+    const { cart } = await call("view_cart");
+    assert.deepEqual(
+      cart.items.map((x: any) => [x.id, x.quantity]),
+      [["D1001", 1]],
+    );
+  } finally {
+    await client.close();
+  }
+});

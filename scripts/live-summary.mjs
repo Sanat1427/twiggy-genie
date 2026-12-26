@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+const folder =
+  process.env.EVAL_RUN === "submission" ? "evals/submission" : "evals";
 const ids = JSON.parse(readFileSync("intents.json", "utf8")).map(
   (row) => row.id,
 );
@@ -7,7 +9,9 @@ for (const model of ["gemini", "groq"]) {
     reports = [];
   let label = model;
   while (byId.size < ids.length) {
-    const data = JSON.parse(readFileSync("evals/" + label + ".json", "utf8"));
+    const data = JSON.parse(
+      readFileSync(folder + "/" + label + ".json", "utf8"),
+    );
     reports.push(label);
     const expected = ids.filter((id) => !byId.has(id));
     if (
@@ -44,9 +48,11 @@ for (const model of ["gemini", "groq"]) {
     input,
     output,
     estimatedListUSD: (
-      (model === "gemini"
-        ? input * 0.25 + output * 1.5
-        : input * 0.33 + output * 0.71) / 1e6
+      Math.round(
+        (model === "gemini"
+          ? input * 25 + output * 150
+          : input * 33 + output * 71) / 100,
+      ) / 1e6
     ).toFixed(6),
   });
 }

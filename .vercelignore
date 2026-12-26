@@ -22,3 +22,6 @@ public/voice/models
 test-results
 test-results-voice.wav
 playwright-report
+
+# Local walkthrough is served by GitHub
+docs/*.webm

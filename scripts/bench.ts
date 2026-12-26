@@ -85,7 +85,8 @@ async function main() {
           EVAL_LABEL: recovery
             ? mode + "-recovery"
             : mode + "-retry".repeat(suffix.length),
-          VERIFY_RECOVERY: recovery ? "1" : "",
+          VERIFY_RECOVERY:
+            recovery || process.env.EVAL_RUN === "submission" ? "1" : "",
           EVAL_RETRY: retrySource,
           EVAL_GAP_MS:
             process.env.EVAL_GAP_MS ??

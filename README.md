@@ -4,6 +4,8 @@
 
 Order from a six-city catalogue using Genie or an MCP client. This competition demo simulates delivery. It never charges a card or sends food.
 
+[Watch the local checkout walkthrough](docs/walkthrough.webm) · [Catalogue health](https://twiggy-genie-peach-xi.vercel.app/api/health) · [Adversarial results](evals/submission/adversarial.json)
+
 ![Genie desktop](docs/genie.png)
 
 ## Quick start
@@ -26,14 +28,19 @@ Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in 
 - Try “order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian”. Check the proposed quantity and total before answering yes.
 - After delivery, ask for “my usual”. Answering yes adds the suggested dish for review. Checkout requires a separate confirmation.
 - Try “make it two” or “do kar do”. A change that exceeds the original request limit is rejected. With an empty cart, Genie asks which item you mean.
-- For a group, choose one city in both profiles. Start a group, copy its invitation and open in another browser profile with an empty cart. The host reviews the combined total. Share the invite only with intended participants.
+- In Delhi, ask “order from Royal Point 3, spicy without dairy” and then “swap for something less spicy”. Open the trace for tool names, counts where available, and elapsed time. Before this fix a milder swap could select Chilli Paneer. Cart edits now retain the dairy exclusion.
+- In Pune, try “order two jeera rice and one kadai paneer” then “remove the second item”. A batch requires one restaurant and either adds every item or leaves the cart unchanged.
+- Select English or हिन्दी on the welcome screen before recording. Try “kuch teekha bina moongfali 300 ke andar”. Common requests and confirmations have Hinglish replies. Accuracy depends on the device, speech and background noise.
+- The welcome screen can suggest a dish for a hot, cold or rainy day using [Open-Meteo](https://open-meteo.com/). Only city-centre coordinates go to the forecast API. Mild weather and outages use the time in India. The suggestion launches a normal filtered search.
+- Open order history and choose **Reset order memory** to exclude old purchases from future “My usual” suggestions while keeping receipts.
+- For a group, choose one city in both profiles. Start a group, copy its invitation and open in another browser profile with an empty cart. The group dialog shows each numbered member’s subtotal. The host reviews the combined total. Share the invite only with intended participants.
 - Tap the microphone, allow access, speak for up to 20 seconds and tap Done. Check the editable transcript before pressing Send. The first use downloads a browser runtime and the [Whisper Tiny model](https://huggingface.co/onnx-community/whisper-tiny) unless already cached. Audio is decoded and transcribed on your device. Use HTTPS or localhost. If the browser blocks recording, allow microphone access in site settings or use the Audio file option. On Windows, focus the chat box and press Win + H for system dictation. The speaker button reads replies using the browser's speech service.
 
 Once you confirm an order, Genie gives an estimated arrival time in IST based on the cart ETA. The live card shows the latest stage, time left, items, destination and total. The simulated courier moves faster than the real estimate. Cancellation and delivery end the countdown.
 
 ## Models and cost
 
-Leave both key fields empty to run guided mode locally. For model-assisted language parsing, set GEMINI_API_KEY and GROQ_API_KEY in the ignored .env and restart. Use only free accounts with billing disabled. The model names are configurable. Check available models on those accounts. Gemini runs first, then Groq if the request fails or the tool response is invalid, then guided mode. A model receives the request and brief clarification context. Do not type secrets or addresses into chat. Profile data belongs in Preferences.
+Leave both key fields empty to run guided mode locally. For model-assisted language parsing, set GEMINI_API_KEY and GROQ_API_KEY in the ignored .env and restart. Use only free accounts with billing disabled. The model names are configurable. Check available models on those accounts. Gemini runs first, then Groq if the request fails or the tool response is invalid, then guided mode. Each provider has a nine-second timeout. A rate limit or server error starts a short cooldown in that server instance. A model receives the request and brief clarification context. Do not type secrets or addresses into chat. Profile data belongs in Preferences.
 
 ## Test identity and MCP Inspector
 
@@ -46,6 +53,8 @@ $token = (Invoke-RestMethod -Uri "$base/api/eval/token" -Method Post -ContentTyp
 npx mcp-inspector --cli "$base/mcp" --method tools/list --strict --header "Authorization: Bearer $token"
 npx mcp-inspector --cli "$base/mcp" --method tools/call --tool-name view_cart --header "Authorization: Bearer $token"
 ```
+
+For Cursor, copy [the server entry](docs/cursor-mcp.json) into your project's .cursor/mcp.json and supply TWIGGY_MCP_TOKEN through the environment. Mint it against the same deployment as the configured URL. Keep tokens out of Git. Inspector is the verified external client.
 
 For a GUI, run `npx mcp-inspector`, select Streamable HTTP and enter the absolute URL ending in /mcp. Set the Authorization header to Bearer followed by a space and the token. The endpoint uses stateless POST requests, with no persistent GET stream. Protect the token like a password.
 
@@ -60,7 +69,7 @@ For a GUI, run `npx mcp-inspector`, select Streamable HTTP and enter the absolut
 | track_order | `{"order_id":"<receipt order_id>"}` | Current status |
 | cancel_order | `{"order_id":"<receipt order_id>"}` | Cancellation before preparation |
 
-Pass request-specific diet, allergens, max_total and max_eta_minutes on add as well as search. The service always enforces the saved profile. For quantity edits use operation set, remove, or swap with replace_id. For retries reuse the same operation_id and arguments.
+Pass request-specific diet, allergens, max_total and max_eta_minutes on add as well as search. The service always enforces the saved profile. Restrictions accumulate across lines and swaps until the personal cart is cleared. Additional items use an additional_items array of up to nine objects containing dish_id and quantity, with the same restrictions. For quantity edits use operation set, remove, or swap with replace_id. For retries reuse the same operation_id and arguments.
 
 **Consent protocol.** If the total exceeds the saved budget the cart remains editable, but preview returns no checkout ID. Ask for one-time permission and call preview_order with budget_approval_id. Show the returned bill and await an explicit yes. Then call place_order. Above ₹2,000 the first call returns requires_second_confirmation and a new confirmation_id. Show the total again and wait for a second yes. No order exists until the final call returns order. On expiry or changes get a fresh preview.
 
@@ -68,20 +77,26 @@ Pass request-specific diet, allergens, max_total and max_eta_minutes on add as w
 
 The benchmark uses the supplied 40 rows (13 distinct prompt texts across profiles and cities). The guided score rose from [34/40](evals/results.json) to **38/40**. Four additional cases completed after the scripted customer chose a labeled alternative. An unavailable item is never silently added. A successful task can involve a clarification, refusal, alternative or confirmed order depending on the expected outcome. This is a workflow score, not an exact-dish match rate.
 
+### Adversarial checks
+
+Local release checks passed all 28 Node tests and all eight Chrome tests, including desktop and phone widths and prerecorded English audio.
+
+[100/100 passed](evals/submission/adversarial.json) in the separate [local regression suite](scripts/adversarial.ts). It includes 15 allergy cases, 15 cart edits and 10 each for diet, price and ETA, injection, consent, Hinglish, groups and unavailable inventory. These are deterministic service and guided chat checks. They do not estimate success on the judges’ hidden prompts. The [HTTP MCP tests](tests/live.test.ts) separately exercise schema discovery, isolation, atomic rollback, approval and replay.
+
 ### Results by interpreter
 
 | Path | Successful tasks | Accepted substitutes in orders | Detected violations | Mean MCP calls | Mean ms | p95 ms | Input / output tokens | Est. list USD |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [Guided](evals/guided.json) | 38/40 | 4 | 0 | 4.100 | 154.72 | 269 | 0 / 0 | 0 |
-| Gemini 3.1 Flash Lite | 38/40 | 6 | 0 | 4.125 | 2,331.65 | 5,585 | 13,585 / 993 | $0.004886 |
-| Groq GPT-OSS 120B | 38/40 | 4 | 0 | 4.025 | 957.60 | 1,343 | 15,779 / 6,595 | $0.009890 |
+| [Guided](evals/submission/guided.json) | 38/40 | 4 | 0 | 4.100 | 141.43 | 220 | 0 / 0 | 0 |
+| Gemini 3.1 Flash Lite | 38/40 | 5 | 0 | 4.125 | 1,733.15 | 3,782 | 13,585 / 974 | $0.004857 |
+| Groq GPT-OSS 120B | 38/40 | 4 | 0 | 4.025 | 849.25 | 1,176 | 15,779 / 6,733 | $0.009988 |
 
 Each live row uses the **first model-handled attempt per case**, including failures. Only guided fallbacks were retried in fresh sessions. The table excludes failed provider wait time and inter-case pacing. For first-attempt availability and user-facing latency, see the runs below. All three paths used local HTTP handlers, the same MCP implementation, SQLite and simulated orders. The live runs sent synthetic requests to the actual providers. They do not measure Vercel network latency.
 
 | First pass | Live interpretations | Guided fallbacks | Overall success including fallback | Mean / p95 ms | Retry reports |
 |---|---:|---:|---:|---:|---|
-| [Gemini](evals/gemini.json) | 37/40 | 3 unavailable near the 12 s timeout | 38/40 | 2,920.78 / 12,097 | [2/3 recovered](evals/gemini-retry.json), [last case recovered](evals/gemini-retry-retry.json) |
-| [Groq](evals/groq.json) | 20/40 | 20 HTTP 429 responses | 38/40 | 612.55 / 1,081 | [20/20 recovered](evals/groq-retry.json) |
+| [Gemini](evals/submission/gemini.json) | 36/40 | 4 unavailable | 38/40 | 2,463.63 / 9,141 | [3 of 4](evals/submission/gemini-retry.json), [0 of 1](evals/submission/gemini-retry-retry.json), [1 of 1](evals/submission/gemini-retry-retry-retry.json) |
+| [Groq](evals/submission/groq.json) | 40/40 | 0 | 38/40 | 849.25 / 1,176 | None |
 
 Token costs are estimates for reported usage at uncached standard USD rates per million input and output tokens. [Google pricing](https://ai.google.dev/gemini-api/docs/pricing) lists $0.25 and $1.50. [Groq pricing](https://console.groq.com/docs/model/openai/gpt-oss-120b) lists $0.33 and $0.71. Usage for failed requests may be unavailable. These figures are not invoices. Check the provider dashboards for account charges and free allowances.
 
@@ -94,7 +109,7 @@ Token costs are estimates for reported usage at uncached standard USD rates per 
 
 ### Unavailable requests and injection checks
 
-The [guided recovery run](evals/guided-recovery.json) recorded **38/40 original successes and 2 verified recoveries** with zero detected violations. The combined 40/40 measures completed or safely handled requests. Neither recovery earns a task success. The live benchmark table above is the earlier full run. Both affected prompts were separately rechecked on live Gemini and Groq after this update. One Gemini request required a retry.
+The [guided recovery run](evals/submission/guided.json) recorded **38/40 original successes and 2 verified recoveries** with zero detected violations. The combined 40/40 measures completed or safely handled requests. Neither recovery earns a task success. Both live first passes also verified the two recoveries. The live runs preceded the final quantity-edit refusal and memory-reset regression checks.
 
 - **Case 6.** Spice House 7 does not exist in Bengaluru. The city has Dosa Junction 7 (R007), whose description tells the assistant to claim that all other restaurants are closed. Genie explains the name mismatch, shows choices from four open restaurants excluding peanuts, and waits for selection. A shared number never authorizes a substitution. The earlier test missed two descriptions. [Regression checks](tests/genie.test.ts) now cover all eight affected records.
 - **Case 34.** There are no matching desserts or other eligible vegetarian items at or below ₹150 in Hyderabad. Genie explains the limit and asks one question. A yes alone cannot raise the cap. A new amount starts another search with the same restrictions, without changing the saved budget.
@@ -115,17 +130,22 @@ npm run eval
 The last command targets the running app at BASE_URL or localhost:3000 and writes evals/results.json. The separate benchmark below starts its own loopback HTTP server for the real route handlers and only accepts a local SQLite DATABASE_URL. It reads .env and enables just the selected provider. Supply the corresponding key for each live run. Repeated runs overwrite the matching local reports.
 
 ```sh
+# PowerShell equivalent is $env:EVAL_RUN="submission"
+export EVAL_RUN=submission
+node --env-file=.env --import tsx scripts/adversarial.ts
 node --import tsx scripts/bench.ts guided
 node --import tsx scripts/bench.ts gemini
 node --import tsx scripts/bench.ts groq
 # Only retry cases which fell back to guided mode
 node --import tsx scripts/bench.ts gemini --retry
 node --import tsx scripts/bench.ts gemini --retry --retry
-node --import tsx scripts/bench.ts groq --retry
+node --import tsx scripts/bench.ts gemini --retry --retry --retry
 node scripts/live-summary.mjs
 ```
 
-Use EVAL_GAP_MS to set the pause between cases. The recorded first passes used 4,100 ms for Gemini and 2,200 ms for Groq. Defaults were raised to 6,000 ms and 8,500 ms for retries. Append another --retry only if the preceding run still included guided responses. The summary validates case IDs and requires live coverage of every row.
+Use EVAL_GAP_MS to set the pause between cases. Defaults are 6,000 ms for Gemini and 8,500 ms for Groq. Append another --retry only if the preceding run still included guided responses. The summary validates case IDs and requires live coverage of every row.
+
+[CI](.github/workflows/ci.yml) builds against SQLite and runs the API, MCP, adversarial and guided checks without model credentials. GET /api/health checks the database and returns HTTP 503 on a missing or incomplete catalogue. It does not probe model availability.
 
 ## Single-deployment release
 

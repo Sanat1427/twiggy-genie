@@ -31,7 +31,10 @@ export const allergen = z
   .transform((x) =>
     x
       .replace(/[ -]/g, "_")
-      .replace(/^groundnuts?$/, "peanut")
+      .replace(/^(groundnuts?|moongphali|mungfali|moongfali|मूंगफली)$/, "peanut")
+      .replace(/^(doodh|dudh|दूध|paneer)$/, "dairy")
+      .replace(/^(kaju|badam|cashews?|almonds?)$/, "tree_nut")
+      .replace(/^(anda|ande|अंडा)$/, "egg")
       .replace(/^(peanut|egg|tree_nut)s$/, "$1")
       .replace(/^milk$/, "dairy")
       .replace(/^soya$/, "soy"),
@@ -61,6 +64,7 @@ export const profile = z
     diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
     allergens: z.array(allergen).max(15).default([]),
     budget: z.number().int().positive().max(1000000).default(500),
+    memorySince: z.number().int().nonnegative().optional(),
     address: z.string().trim().max(300).default(""),
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
@@ -98,9 +102,10 @@ export function safe(d: Dish, p: Profile) {
       (p.diet === "eggetarian" && d.veg_type === "egg")) &&
     (p.diet !== "jain" || d.jain_friendly) &&
     Array.isArray(d.allergens) &&
-    d.allergens.every(
-      (a) => allergen.safeParse(a).success && !p.allergens.includes(a as any),
-    ) &&
+    d.allergens.every((a) => {
+      const label = allergen.safeParse(a);
+      return label.success && !p.allergens.includes(label.data);
+    }) &&
     !(p.allergens.includes("egg") && d.veg_type === "egg")
   );
 }
@@ -143,6 +148,25 @@ export const constraints = z.object({
   max_total: z.number().positive().optional(),
   max_eta_minutes: z.number().positive().optional(),
 });
+export type Restrictions = z.infer<typeof constraints>;
+const diets = ["jain", "veg", "eggetarian", "nonveg"] as const;
+export function tighten(...inputs: Restrictions[]): Restrictions {
+  const result: Restrictions = {};
+  for (const x of inputs) {
+    if (x.allergens)
+      result.allergens = [
+        ...new Set([...(result.allergens ?? []), ...x.allergens]),
+      ].sort();
+    if (
+      x.diet &&
+      (!result.diet || diets.indexOf(x.diet) < diets.indexOf(result.diet))
+    )
+      result.diet = x.diet;
+    for (const k of ["max_total", "max_eta_minutes"] as const)
+      if (x[k] != null) result[k] = Math.min(result[k] ?? Infinity, x[k]);
+  }
+  return result;
+}
 export const filters = constraints.extend({
   query: z.string().max(120).optional(),
   cuisine: z.string().optional(),
@@ -163,6 +187,12 @@ export const schemas = {
     quantity: z.number().int().min(1).max(100).default(1),
     operation: z.enum(["add", "set", "remove", "swap"]).default("add"),
     replace_id: did.optional(),
+    additional_items: z
+      .array(
+        z.object({ dish_id: did, quantity: z.number().int().min(1).max(100) }),
+      )
+      .max(9)
+      .optional(),
     shared: z.boolean().optional(),
     operation_id: z.string().max(120).optional(),
   }),

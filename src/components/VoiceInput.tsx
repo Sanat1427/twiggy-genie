@@ -19,10 +19,12 @@ const issues: Record<string, string> = {
   audio: "I couldn’t read this audio. Try a short WAV, MP3 or WebM recording.",
 };
 export function VoiceInput({
+  language,
   onText,
   focus,
   disabled,
 }: {
+  language: string;
   onText: (s: string) => void;
   focus: () => void;
   disabled: boolean;
@@ -104,7 +106,7 @@ export function VoiceInput({
         onText(data.text);
         focus();
       };
-      engine.postMessage(samples, [samples.buffer]);
+      engine.postMessage({ samples, language }, [samples.buffer]);
     } catch {
       if (run === serial.current) fail("audio");
     }

@@ -25,8 +25,8 @@ self.onmessage = async ({ data }) => {
       });
     }
     self.postMessage({ progress: "Transcribing on this device…" });
-    const result = await engine(data, {
-      language: "english",
+    const result = await engine(data.samples, {
+      language: data.language,
       task: "transcribe",
       max_new_tokens: 100,
     });

@@ -3,12 +3,14 @@ const label = process.env.EVAL_LABEL || "results";
 if (!/^[a-z0-9-]+$/.test(label)) throw Error("Invalid report label");
 const root = process.env.BASE_URL || "http://127.0.0.1:3000";
 const read = (name: string) => JSON.parse(readFileSync(name + ".json", "utf8"));
+const folder =
+  process.env.EVAL_RUN === "submission" ? "evals/submission" : "evals";
 const retry = process.env.EVAL_RETRY;
 if (retry && !/^(gemini|groq)(-retry)*$/.test(retry))
   throw Error("Invalid retry mode");
 const retryIds = retry
   ? new Set(
-      read("evals/" + retry)
+      read(folder + "/" + retry)
         .results.filter((x: any) => x.providers.includes("Guided"))
         .map((x: any) => x.id),
     )
@@ -219,9 +221,9 @@ async function run() {
       ? 0
       : "verify on provider dashboards",
   };
-  mkdirSync("evals", { recursive: true });
+  mkdirSync(folder, { recursive: true });
   writeFileSync(
-    "evals/" + label + ".json",
+    folder + "/" + label + ".json",
     JSON.stringify({ summary, results }, null, 2),
   );
   console.log(summary);

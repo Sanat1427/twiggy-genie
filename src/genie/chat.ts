@@ -1,18 +1,24 @@
-import { db, check, Tool, Problem, secret } from "@/commerce/core";
+import { db, check, Tool, Problem, secret, type Venue } from "@/commerce/core";
 import { deliveryMessage } from "@/commerce/arrival";
 import { localClient } from "@/mcp/local";
 import { error } from "@/auth/session";
 import { understand } from "./intent";
+import {
+  normalizeRequest,
+  hinglish,
+  replyInHinglish,
+  parseItems,
+  combine,
+} from "./language";
 import { z } from "zod";
 export async function chat(id: string, body: any) {
   const text = z.string().trim().min(1).max(800).parse(body.text);
   const user = await db.user.findUniqueOrThrow({ where: { id } });
   const state = JSON.parse(user.chat),
     profile = JSON.parse(user.profile);
-  const s = text
-    .toLowerCase()
-    .replace(/[.!?]+$/, "")
-    .trim();
+  const s = normalizeRequest(text);
+  const hindi =
+    hinglish(text) || (state.hindi && /^(yes|no|[1-6]|confirm)$/.test(s));
   const client = await localClient(id);
   const stream = new ReadableStream({
     async start(controller) {
@@ -25,7 +31,27 @@ export async function chat(id: string, body: any) {
       };
       const call = async (name: Tool, args: any = {}) => {
         out({ tool: name });
-        return client.call(name, args);
+        const start = performance.now();
+        try {
+          const result = await client.call(name, args);
+          const count =
+            result.restaurants?.length ??
+            result.dishes?.length ??
+            result.cart?.items?.length;
+          out({
+            trace: name,
+            ms: Math.round(performance.now() - start),
+            count,
+          });
+          return result;
+        } catch (error) {
+          out({
+            trace: name,
+            ms: Math.round(performance.now() - start),
+            failed: true,
+          });
+          throw error;
+        }
       };
       let meta: any = { provider: "Rules", tokens: 0, attempts: [] };
       const done = async (
@@ -34,7 +60,9 @@ export async function chat(id: string, body: any) {
         data: any = {},
         pending: any = null,
       ) => {
+        if (hindi) message = replyInHinglish(message, kind);
         const saved = {
+          hindi,
           pending,
           context: kind === "clarify" ? text : undefined,
           choices: data.dishes?.map((d: any) => d.id),
@@ -47,7 +75,7 @@ export async function chat(id: string, body: any) {
         delete data.rules;
         for (const part of message.match(/.{1,20}(?:\s|$)|\S+/g) ?? [message])
           out({ delta: part });
-        out({ message, kind, ...data, ...meta });
+        out({ message, kind, ...data, ...meta, hindi });
       };
       const preview = async (result?: any) => {
         const r = result ?? (await call("preview_order"));
@@ -178,6 +206,10 @@ export async function chat(id: string, body: any) {
               userId: id,
               cancelled: false,
               created: {
+                gt:
+                  profile.memorySince == null
+                    ? undefined
+                    : new Date(profile.memorySince),
                 lte: new Date(
                   Date.now() -
                     4000 * (Number(process.env.ORDER_STEP_SECONDS) || 45),
@@ -245,32 +277,28 @@ export async function chat(id: string, body: any) {
         const qty =
           Number(s.match(/(?:order|add|make it|quantity)\s+(\d+)/)?.[1]) ||
           (/\b(two|do kar|double)\b/.test(s) ? 2 : (intent.quantity ?? 1));
+        const multi = parseItems(s);
+        const ordinal = s.match(
+          /^(?:remove|delete) (?:the )?(first|second|third|[1-9])(?: item| dish)?$/,
+        );
+        if (ordinal) {
+          const index =
+            Number(ordinal[1]) ||
+            ["", "first", "second", "third"].indexOf(ordinal[1]);
+          const target = mine[index - 1];
+          if (!target)
+            return await done("Which cart item should I remove?", "clarify");
+          const changed = await call("add_to_cart", {
+            dish_id: target.id,
+            operation: "remove",
+          });
+          return changed.cart.items.length && changed.cart.host
+            ? await preview()
+            : await done("Cart updated.", "cart", changed);
+        }
         const swap =
           /swap|less spicy|kam teekh|milder/.test(s) ||
           intent.action === "swap";
-        if (
-          !swap &&
-          (/make it|do kar do|quantity|double it/.test(s) ||
-            intent.action === "quantity")
-        ) {
-          if (mine.length !== 1)
-            return await done(
-              "Which dish should I change the quantity of?",
-              "clarify",
-            );
-          const changed = await call("add_to_cart", {
-            dish_id: mine[0].id,
-            operation: "set",
-            quantity: qty,
-          });
-          if (!changed.cart.host)
-            return await done(
-              "Updated your group cart. The host checks out.",
-              "cart",
-              changed,
-            );
-          return await preview();
-        }
         if (
           /^(?:i(?: am|[’']m) hungry(?:,? help me choose)?|help me choose|surprise me|(?:order |get me )?(?:something(?: nice| good)?|anything|food)|kuch acha|hello|hi)$/.test(
             s,
@@ -310,8 +338,15 @@ export async function chat(id: string, body: any) {
           "tree nut",
           "egg",
         ])
-          if (s.includes(label) && /allerg|without|free|no |avoid/.test(s))
+          if (s.includes(label) && /allerg|without|free|\bno\b|avoid/.test(s))
             exclusions.add(label.replace(" ", "_"));
+        if (
+          /\b(?:nuts?|nut allergy)\b/.test(s.replace(/tree nut/g, "")) &&
+          /allerg|without|free|\bno\b|avoid/.test(s)
+        ) {
+          exclusions.add("tree_nut");
+          exclusions.add("peanut");
+        }
         f.allergens = [...exclusions];
         if (
           (/prawn|shrimp/.test(s) && exclusions.has("shellfish")) ||
@@ -324,6 +359,37 @@ export async function chat(id: string, body: any) {
             {},
             { alternatives: { filters: f, quantity: qty } },
           );
+        const rules = {
+          diet: f.diet,
+          allergens: f.allergens,
+          max_total: f.max_total,
+          max_eta_minutes: f.max_eta_minutes,
+        };
+        if (
+          !multi.length &&
+          !swap &&
+          (/make it|do kar do|quantity|double it/.test(s) ||
+            intent.action === "quantity")
+        ) {
+          if (mine.length !== 1)
+            return await done(
+              "Which dish should I change the quantity of?",
+              "clarify",
+            );
+          const changed = await call("add_to_cart", {
+            dish_id: mine[0].id,
+            operation: "set",
+            ...rules,
+            quantity: qty,
+          });
+          if (!changed.cart.host)
+            return await done(
+              "Updated your group cart. The host checks out.",
+              "cart",
+              changed,
+            );
+          return await preview();
+        }
         const named = s.match(/\bfrom (.+? \d+)\b/);
         const match = s.match(
           /paneer biryanis?|chicken biryani|egg fried rice|prawn curry|paneer|biryani|dosa|pizza|burger|chinese|noodles|thali|rice|dal|pasta|chai|idli|momos|samosa|paratha/,
@@ -341,6 +407,7 @@ export async function chat(id: string, body: any) {
             ? query
             : undefined);
         if (
+          !multi.length &&
           !swap &&
           !revised &&
           !named &&
@@ -365,12 +432,54 @@ export async function chat(id: string, body: any) {
           f.max_spice = target[0].spice_level - 1;
         }
         if (s.includes("dessert")) f.cuisine = "Desserts";
-        const rules = {
-          diet: f.diet,
-          allergens: f.allergens,
-          max_total: f.max_total,
-          max_eta_minutes: f.max_eta_minutes,
-        };
+        if (multi.length) {
+          if (
+            multi.length > 10 ||
+            multi.some((x) => x.quantity < 1 || x.quantity > 100)
+          )
+            return await done(
+              "Please choose up to ten dishes with 1–100 portions each. What would you like?",
+              "clarify",
+            );
+          const sets = [];
+          for (const item of multi) {
+            const { restaurants } = await call("search_restaurants", {
+              ...f,
+              query: item.query,
+              limit: 120,
+            });
+            sets.push(
+              restaurants.filter(
+                (v: Venue) =>
+                  (!named || v.name.toLowerCase() === named[1]) &&
+                  (!cart.items.length || cart.items[0].restaurant_id === v.id),
+              ),
+            );
+            if (!sets.at(-1).length) break;
+          }
+          const batch =
+            sets.length === multi.length &&
+            combine(sets, multi, (f.max_total ?? Infinity) - cart.total);
+          if (!batch)
+            return await done(
+              "I couldn’t match the entire request at one restaurant within your limits. Nothing was added. Which dish should we change?",
+              "clarify",
+            );
+          const [first, ...rest] = batch.lines;
+          const changed = await call("add_to_cart", {
+            ...rules,
+            dish_id: first.dish_id,
+            quantity: first.quantity,
+            additional_items: rest.map(({ dish_id, quantity }) => ({
+              dish_id,
+              quantity,
+            })),
+            operation_id: secret(),
+          });
+          return changed.cart.host
+            ? await preview()
+            : await done("Group cart updated.", "cart", changed);
+        }
         const search = { ...f, query: swap || f.cuisine ? undefined : q };
         let dishes: any[];
         if (cart.items.length) {
@@ -547,6 +656,14 @@ export async function chat(id: string, body: any) {
         return await preview();
       } catch (e) {
         const x = error(e);
+        if (x.code === "UNSAFE" || x.code === "LIMIT") {
+          return await done(
+            x.message +
+              " Your cart is unchanged. Please review it before checkout.",
+            "refused",
+            { code: x.code },
+          );
+        }
         out({ message: x.message, kind: "error", code: x.code, ...meta });
       } finally {
         await client.close();

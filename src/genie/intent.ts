@@ -25,6 +25,7 @@ const plan = z.object({
   min_spice: z.number().optional(),
   max_spice: z.number().optional(),
 });
+const coolDown = new Map<string, number>();
 export async function understand(text: string, context: string) {
   const providers = [
     {
@@ -60,13 +61,17 @@ export async function understand(text: string, context: string) {
   });
   for (const provider of providers) {
     if (!provider.key) continue;
+    if ((coolDown.get(provider.label) ?? 0) > Date.now()) {
+      failures.push(provider.label + ":cooldown");
+      continue;
+    }
     attempts.push(provider.label);
     try {
       const model = provider.model();
       const response = await generateText({
         model,
         maxRetries: 0,
-        abortSignal: AbortSignal.timeout(12000),
+        abortSignal: AbortSignal.timeout(9000),
         system:
           "Interpret food requests in English or Hinglish. Call interpret once. Query is just a short dish or cuisine name, omit for generic meals. Allergens are exclusions. Use clarify for requests with no dish, cuisine or constraints. Diet, allergy or price constraints alone are sufficient for search. Do not infer an allergen from a dish name. Omit query for generic lunch, dinner, dessert, dietary and budget requests. Never approve a purchase. Use order for requests to add or order, search for browsing. Spicy means 4+, mild means 1-2.",
         prompt: JSON.stringify({ previous: context, current: text }),
@@ -93,6 +98,16 @@ export async function understand(text: string, context: string) {
         };
       failures.push(provider.label + ":invalid_response");
     } catch (e: any) {
+      if (e.statusCode === 429 || e.statusCode >= 500)
+        coolDown.set(
+          provider.label,
+          Date.now() +
+            Math.min(
+              60,
+              Math.max(3, Number(e.responseHeaders?.["retry-after"]) || 5),
+            ) *
+              1000,
+        );
       failures.push(provider.label + ":" + (e.statusCode ?? "unavailable"));
     }
   }

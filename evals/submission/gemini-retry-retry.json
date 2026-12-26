@@ -1,0 +1,53 @@
+{
+  "summary": {
+    "verifiedRecoveries": 0,
+    "completedOrSafelyHandled": 1,
+    "liveCases": 0,
+    "liveSuccess": 0,
+    "acceptedAlternatives": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "estimatedListUSD": 0,
+    "attempted": 1,
+    "distinctTexts": 1,
+    "success": 1,
+    "violations": 0,
+    "meanCalls": 6,
+    "meanMs": 9456,
+    "p95Ms": 9456,
+    "tokens": 0,
+    "guided": 1,
+    "guidedSuccess": 1,
+    "providerAttempts": 1,
+    "costINR": "verify on provider dashboards"
+  },
+  "results": [
+    {
+      "id": 14,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Gemini:unavailable"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 9456,
+      "ordered": true
+    }
+  ]
+}

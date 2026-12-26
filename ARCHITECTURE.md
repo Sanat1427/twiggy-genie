@@ -61,3 +61,11 @@ Group invites use expiring hashed random links. Each user owns their lines. A sh
 ## Design references
 
 [Swiggy MCP](https://github.com/Swiggy/swiggy-mcp-server-manifest) informed dish-first search, [Zomato MCP](https://github.com/Zomato/mcp-server-manifest) informed reorder prompts, [FitOrder](https://github.com/ayushhagarwal/fitorder-swiggy-mcp) informed substitution choices and [Vercel Chatbot](https://github.com/vercel/chatbot) informed inline results. Use [MCP Inspector](https://github.com/modelcontextprotocol/inspector) to reproduce client checks.
+
+## Safety across turns
+
+The commerce transaction combines the active personal cart rules with the next request. It takes the union of allergens, the stricter diet and the minimum price and delivery limits. Both the saved profile and the resulting rules must pass. Changes are checked against the complete cart before commit. Shared dishes also pass each member’s restrictions. A single MCP add may contain up to ten dishes, so a failing line rolls back the entire set. Group subtotals use numbered members. The host alone can check out.
+
+Genie streams tool start and completion events separately so counts and latency do not expose credentials. The interpreter has a nine-second timeout per provider and an instance-local cooldown after HTTP 429 or 5xx. A failed edit due to diet or limits clears the pending chat confirmation. Changing the memory cutoff invalidates outstanding previews through the user version. The history query ignores older purchases without deleting receipts.
+
+The weather hint uses a fixed city coordinate and a three-second deadline. It never selects or adds an item. The client falls back to time-of-day suggestions. The health route checks aggregate catalogue counts only.

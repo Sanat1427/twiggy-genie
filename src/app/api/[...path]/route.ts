@@ -1,3 +1,4 @@
+import { weather } from "@/genie/weather";
 import { auth, identity, origin, error, token } from "@/auth/session";
 import {
   db,
@@ -56,6 +57,24 @@ async function route(req: Request) {
       ["auth/guest", "auth/signup", "auth/login", "eval/token"].includes(path)
     )
       return await auth(req, path, a);
+    if (method === "GET" && path === "health") {
+      try {
+        const [restaurants, dishes] = await Promise.all([
+          db.restaurant.count(),
+          db.dish.count(),
+        ]);
+        const ready = restaurants === 120 && dishes === 3000;
+        return NextResponse.json(
+          { ready, restaurants, dishes },
+          {
+            status: ready ? 200 : 503,
+            headers: { "Cache-Control": "no-store" },
+          },
+        );
+      } catch {
+        return NextResponse.json({ ready: false }, { status: 503 });
+      }
+    }
     const id = await identity(req);
     const send = (x: any) =>
       NextResponse.json(x, {
@@ -118,6 +137,25 @@ async function route(req: Request) {
               : "your location",
       });
     }
+    if (method === "GET" && path === "weather") {
+      const u = await db.user.findUniqueOrThrow({ where: { id } });
+      return send({ pick: await weather(JSON.parse(u.profile).city) });
+    }
+    if (method === "POST" && path === "memory/reset") {
+      const u = await db.user.findUniqueOrThrow({ where: { id } });
+      await db.user.update({
+        where: { id, version: u.version },
+        data: {
+          profile: JSON.stringify({
+            ...JSON.parse(u.profile),
+            memorySince: Date.now(),
+          }),
+          chat: "{}",
+          version: { increment: 1 },
+        },
+      });
+      return send({ ok: true });
+    }
     if (path === "profile") {
       const u = await db.user.findUniqueOrThrow({ where: { id } });
       if (method === "PATCH") {
@@ -126,7 +164,11 @@ async function route(req: Request) {
           "CART",
           "Leave the group and empty your cart before changing your profile.",
         );
-        const updated = { ...JSON.parse(u.profile), ...a };
+        const updated = {
+          ...JSON.parse(u.profile),
+          ...a,
+          memorySince: JSON.parse(u.profile).memorySince,
+        };
         if (updated.lat === null && updated.lng === null) {
           delete updated.lat;
           delete updated.lng;

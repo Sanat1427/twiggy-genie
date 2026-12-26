@@ -148,11 +148,26 @@ export default function Home() {
     [eta, H] = useState(""),
     [history, Y] = useState<any[]>([]),
     [link, I] = useState(""),
+    [voiceLanguage, setLanguage] = useState("english"),
+    [pick, setPick] = useState<any>(null),
     [voice, S] = useState(false),
     [shared, J] = useState(false),
     [ready, U] = useState(false),
     [period, P] = useState("today");
   const [reason, setReason] = useState("");
+  useEffect(() => {
+    let current = true;
+    setPick(null);
+    if (ready && p.city)
+      api("weather")
+        .then((x) => {
+          if (current) setPick(x.pick);
+        })
+        .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [ready, p.city]);
   const requestId = useRef(0);
   const latestReply = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null),
@@ -324,6 +339,7 @@ export default function Home() {
         for (const line of lines) {
           const item = JSON.parse(line);
           if (item.tool) trace.push(item.tool);
+          else if (item.trace) (msg.metrics ??= []).push(item);
           else if (item.delta) msg.message += item.delta;
           else {
             Object.assign(msg, item);
@@ -341,8 +357,12 @@ export default function Home() {
         open("login", "checkout");
         return;
       }
-      if (voice && window.speechSynthesis)
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(msg.message));
+      if (voice && window.speechSynthesis) {
+        const speech = new SpeechSynthesisUtterance(msg.message);
+        speech.lang =
+          msg.hindi || voiceLanguage === "hindi" ? "hi-IN" : "en-IN";
+        window.speechSynthesis.speak(speech);
+      }
       await refresh();
     });
   }
@@ -688,11 +708,36 @@ export default function Home() {
                         <SlidersHorizontal size={15} /> Preferences
                       </button>
                     </div>
+                    <div className="row">
+                      <label>
+                        Voice{" "}
+                        <select
+                          aria-label="Voice language"
+                          value={voiceLanguage}
+                          onChange={(e) => setLanguage(e.target.value)}
+                        >
+                          <option value="english">English</option>
+                          <option value="hindi">हिन्दी</option>
+                        </select>
+                      </label>
+                      {pick && (
+                        <small>
+                          {pick.temperature}°C {pick.rain ? "· Rain" : ""} ·{" "}
+                          <a
+                            href="https://open-meteo.com/"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Open-Meteo
+                          </a>
+                        </small>
+                      )}
+                    </div>
                     <div className="ideas">
                       {[
                         [<Flame />, "Something spicy under ₹300"],
                         [<Clock3 />, "Veg food in 30 minutes"],
-                        [<Utensils />, suggestion],
+                        [<Utensils />, pick?.idea ?? suggestion],
                         [<RefreshCw />, "My usual"],
                       ].map(([icon, title], i) => (
                         <button
@@ -727,7 +772,21 @@ export default function Home() {
                           {m.provider && " · " + m.provider}
                         </summary>
                         {m.tools.map((t: string, k: number) => (
-                          <small key={k}>↳ {label(t)}</small>
+                          <small key={k}>
+                            ↳ {label(t)}{" "}
+                            {m.metrics?.[k] && (
+                              <>
+                                {" "}
+                                ·{" "}
+                                {m.metrics[k].failed
+                                  ? "Stopped"
+                                  : m.metrics[k].count != null
+                                    ? m.metrics[k].count + " results"
+                                    : "OK"}{" "}
+                                · {m.metrics[k].ms} ms
+                              </>
+                            )}
+                          </small>
                         ))}
                       </details>
                     )}
@@ -849,6 +908,7 @@ export default function Home() {
                   maxLength={800}
                 />
                 <VoiceInput
+                  language={voiceLanguage}
                   disabled={busy || !ready}
                   focus={() => composer.current?.focus()}
                   onText={(transcript) =>
@@ -1194,6 +1254,27 @@ export default function Home() {
                   <button className="primary" onClick={() => send("my usual")}>
                     Find my usual
                   </button>
+                  <button
+                    className="link"
+                    onClick={async () => {
+                      if (
+                        !window.confirm(
+                          "Start fresh for My usual? Your receipts will stay in history.",
+                        )
+                      )
+                        return;
+                      try {
+                        await api("memory/reset", {});
+                        L([]);
+                        M("");
+                        E("Genie will only use new orders for My usual.");
+                      } catch (e) {
+                        err(e);
+                      }
+                    }}
+                  >
+                    Reset order memory
+                  </button>
                 </>
               ) : modal === "group" ? (
                 <>
@@ -1201,6 +1282,17 @@ export default function Home() {
                     One restaurant, personal carts and one host checkout.
                     Everyone must choose the same city.
                   </p>
+                  {cart.group &&
+                    cart.participants?.map((x: any) => (
+                      <div key={x.member} className="row">
+                        <span>
+                          Member {x.member}
+                          {x.mine ? " (you)" : ""}
+                          {x.host ? " · Host" : ""}
+                        </span>
+                        <b>₹{x.total}</b>
+                      </div>
+                    ))}
                   {!cart.group ? (
                     <>
                       {link && (

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-peach-xi.vercel.app/mcp",
+      "headers": { "Authorization": "Bearer ${env:TWIGGY_MCP_TOKEN}" }
+    }
+  }
+}

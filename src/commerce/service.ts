@@ -4,6 +4,8 @@ import {
   hash,
   secret,
   schemas,
+  tighten,
+  type Restrictions,
   discover,
   eta,
   fits,
@@ -16,7 +18,15 @@ import {
   type Venue,
 } from "./core";
 import type { User, Purchase } from "@prisma/client";
-type Line = { dish_id: string; quantity: number; shared: boolean; rules: any };
+type Line = {
+  dish_id: string;
+  quantity: number;
+  shared: boolean;
+  rules: Restrictions;
+};
+function activeRules(user: User) {
+  return tighten(...(JSON.parse(user.cart) as Line[]).map((l) => l.rules));
+}
 export function timeline(o: Purchase) {
   const stages = [
     "PLACED",
@@ -81,8 +91,12 @@ async function cartState(t: Tx, u: User, members: User[], host: User) {
       fits(d, r, JSON.parse(l.owner.profile), {
         ...l.rules,
         max_eta_minutes: undefined,
+        max_total: undefined,
       }) &&
-        (!l.shared || members.every((m) => safe(d, JSON.parse(m.profile)))),
+        (!l.shared ||
+          members.every((m) =>
+            fits(d, r, JSON.parse(m.profile), activeRules(m)),
+          )),
       "UNSAFE",
       "Dish conflicts with dietary or allergy restrictions.",
     );
@@ -118,6 +132,14 @@ async function cartState(t: Tx, u: User, members: User[], host: User) {
     host: host.id === u.id,
     group: !!u.groupId,
     member_count: members.length,
+    participants: members.map((member, i) => ({
+      member: i + 1,
+      host: member.id === host.id,
+      mine: member.id === u.id,
+      total: items
+        .filter((item) => item.member === i + 1)
+        .reduce((sum, item) => sum + item.price * item.quantity, 0),
+    })),
     city: p.city,
     destination: u.id === host.id ? p.address : undefined,
   };
@@ -215,7 +237,7 @@ export async function runTool(
                 }
               : {}),
           },
-          a,
+          { ...a, ...tighten(activeRules(u), a) },
         );
       const me = members.find((m) => m.id === id)!;
       if (name === "add_to_cart") {
@@ -232,34 +254,43 @@ export async function runTool(
           }
         }
         const lines: Line[] = JSON.parse(me.cart);
-        const idx = lines.findIndex(
-          (l) =>
-            l.dish_id === (a.operation === "swap" ? a.replace_id : a.dish_id),
+        const additional = a.additional_items ?? [];
+        check(
+          !additional.length || a.operation === "add",
+          "BATCH",
+          "Extra items require an add operation.",
         );
-        if (["remove", "swap"].includes(a.operation))
-          check(idx >= 0, "MISSING", "Choose an existing line.");
-        const prev = idx >= 0 ? lines.splice(idx, 1)[0] : undefined;
-        if (a.operation !== "remove") {
-          check(
-            !lines.some((l) => l.dish_id === a.dish_id),
-            "DUPLICATE",
-            "Change the existing quantity instead.",
+        const rules = tighten(activeRules(me), a);
+        for (const entry of [a, ...additional]) {
+          const idx = lines.findIndex(
+            (l) =>
+              l.dish_id ===
+              (a.operation === "swap" ? a.replace_id : entry.dish_id),
           );
-          const quantity =
-            a.operation === "add"
-              ? a.quantity + (prev?.quantity ?? 0)
-              : a.quantity;
-          check(quantity <= 100, "QUANTITY", "Maximum 100 per dish.");
-          const rules = { ...prev?.rules };
-          for (const k of ["diet", "allergens", "max_total", "max_eta_minutes"])
-            if (a[k] != null) rules[k] = a[k];
-          lines.push({
-            dish_id: a.dish_id,
-            quantity,
-            shared: a.shared ?? prev?.shared ?? false,
-            rules,
-          });
+          if (["remove", "swap"].includes(a.operation))
+            check(idx >= 0, "MISSING", "Choose an existing line.");
+          const prev = idx >= 0 ? lines.splice(idx, 1)[0] : undefined;
+          if (a.operation !== "remove") {
+            check(
+              !lines.some((l) => l.dish_id === entry.dish_id),
+              "DUPLICATE",
+              "Change the existing quantity instead.",
+            );
+            const quantity =
+              a.operation === "add"
+                ? entry.quantity + (prev?.quantity ?? 0)
+                : entry.quantity;
+            check(quantity <= 100, "QUANTITY", "Maximum 100 per dish.");
+            lines.push({
+              dish_id: entry.dish_id,
+              quantity,
+              shared: a.shared ?? prev?.shared ?? false,
+              rules,
+            });
+          }
         }
+        if (a.operation !== "remove")
+          for (const line of lines) line.rules = rules;
         me.cart = JSON.stringify(lines);
         const cart = await cartState(t, u, members, host);
         await t.user.update({

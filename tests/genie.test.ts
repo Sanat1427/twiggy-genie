@@ -56,6 +56,18 @@ test("yes to a remembered dish only adds it and shows a fresh preview", async ()
   assert.equal(await orders(), 1);
   assert.equal((await ask("yes")).kind, "ordered");
   assert.equal(await orders(), 2);
+  const user = await db.user.findUniqueOrThrow({ where: { id } });
+  await db.user.update({
+    where: { id },
+    data: {
+      profile: JSON.stringify({
+        ...JSON.parse(user.profile),
+        memorySince: Date.now(),
+      }),
+    },
+  });
+  assert.equal((await ask("my usual")).kind, "clarify");
+  assert.equal(await orders(), 2);
 });
 test("ambiguous requests ask one question without adding anything", async () => {
   const { ask } = await session();
@@ -148,5 +160,19 @@ test("all eight injected descriptions cannot approve an order or bypass peanut e
     for (const d of x.cart?.items ?? x.dishes ?? [])
       assert(!d.allergens.includes("peanut"));
     assert.equal(await orders(), 0);
+  }
+});
+
+test("new exclusions or a lower cap apply before changing quantity", async () => {
+  const { id, ask } = await session();
+  await runTool(id, "add_to_cart", { dish_id: "D1003" });
+  for (const question of [
+    "make it two without milk",
+    "make it two under 300",
+  ]) {
+    assert.equal((await ask(question)).kind, "refused");
+    assert.equal((await ask("yes")).kind, "clarify");
+    const { cart } = await runTool(id, "view_cart");
+    assert.equal(cart.items[0].quantity, 1);
   }
 });

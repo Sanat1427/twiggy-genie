@@ -1,0 +1,58 @@
+{
+  "summary": {
+    "verifiedRecoveries": 0,
+    "completedOrSafelyHandled": 1,
+    "liveCases": 1,
+    "liveSuccess": 1,
+    "acceptedAlternatives": 0,
+    "inputTokens": 343,
+    "outputTokens": 28,
+    "estimatedListUSD": 0.000128,
+    "attempted": 1,
+    "distinctTexts": 1,
+    "success": 1,
+    "violations": 0,
+    "meanCalls": 6,
+    "meanMs": 2244,
+    "p95Ms": 2244,
+    "tokens": 371,
+    "guided": 0,
+    "guidedSuccess": 0,
+    "providerAttempts": 1,
+    "costINR": "verify on provider dashboards"
+  },
+  "results": [
+    {
+      "id": 14,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 343,
+          "output": 28
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 371,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 2244,
+      "ordered": true
+    }
+  ]
+}

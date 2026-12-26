@@ -47,6 +47,14 @@ const cart = z.object({
   host: z.boolean(),
   group: z.boolean(),
   member_count: z.number(),
+  participants: z.array(
+    z.object({
+      member: z.number(),
+      host: z.boolean(),
+      mine: z.boolean(),
+      total: z.number(),
+    }),
+  ),
   city: z.string(),
   destination: z.string().optional(),
 });
@@ -90,7 +98,7 @@ export const descriptions: Record<Tool, string> = {
   get_menu:
     "Read eligible dishes at restaurant_id, including dietary labels, price and ETA. Check is_open.",
   add_to_cart:
-    "Add dish_id or set quantity, remove or swap out replace_id. Apply request limits. Use operation_id to deduplicate retries.",
+    "Add dish_id or set quantity, remove or swap out replace_id. Apply request limits. For atomic multi-item adds include additional_items. Restrictions accumulate until the cart is cleared. Use operation_id to deduplicate retries.",
   view_cart: "Show the current combined cart, total and budget.",
   preview_order:
     "Get an itemized preview. If over budget ask explicit permission for this total then call again with budget_approval_id. Show preview and ask for yes.",

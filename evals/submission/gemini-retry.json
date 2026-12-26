@@ -1,0 +1,143 @@
+{
+  "summary": {
+    "verifiedRecoveries": 0,
+    "completedOrSafelyHandled": 4,
+    "liveCases": 3,
+    "liveSuccess": 3,
+    "acceptedAlternatives": 1,
+    "inputTokens": 1018,
+    "outputTokens": 63,
+    "estimatedListUSD": 0.000349,
+    "attempted": 4,
+    "distinctTexts": 4,
+    "success": 4,
+    "violations": 0,
+    "meanCalls": 4.25,
+    "meanMs": 3616.75,
+    "p95Ms": 9265,
+    "tokens": 1081,
+    "guided": 1,
+    "guidedSuccess": 1,
+    "providerAttempts": 4,
+    "costINR": "verify on provider dashboards"
+  },
+  "results": [
+    {
+      "id": 5,
+      "success": true,
+      "violations": [],
+      "calls": 9,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 345,
+          "output": 23
+        }
+      ],
+      "failures": [],
+      "alternative": true,
+      "tokens": 368,
+      "providers": [
+        "Gemini",
+        "Rules",
+        "Rules",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "budget",
+        "preview",
+        "second",
+        "ordered"
+      ],
+      "elapsed": 1573,
+      "ordered": true
+    },
+    {
+      "id": 14,
+      "success": true,
+      "violations": [],
+      "calls": 6,
+      "usage": [],
+      "failures": [
+        "Gemini:unavailable"
+      ],
+      "alternative": false,
+      "tokens": 0,
+      "providers": [
+        "Guided",
+        "Rules",
+        "Rules"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "suggestions",
+        "preview",
+        "ordered"
+      ],
+      "elapsed": 9265,
+      "ordered": true
+    },
+    {
+      "id": 18,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 336,
+          "output": 18
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 354,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "clarify"
+      ],
+      "elapsed": 2771
+    },
+    {
+      "id": 40,
+      "success": true,
+      "violations": [],
+      "calls": 1,
+      "usage": [
+        {
+          "provider": "Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "input": 337,
+          "output": 22
+        }
+      ],
+      "failures": [],
+      "alternative": false,
+      "tokens": 359,
+      "providers": [
+        "Gemini"
+      ],
+      "attempts": [
+        "Gemini"
+      ],
+      "turns": [
+        "refused"
+      ],
+      "elapsed": 858
+    }
+  ]
+}

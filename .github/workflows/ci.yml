@@ -1,0 +1,30 @@
+name: Twiggy checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EVAL_RUN: submission
+      BASE_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: python3 scripts/data.py
+      - run: cp .env.example .env && npm run setup
+      - run: npm run check && npm run build
+      - name: API, MCP and safety regression
+        run: |
+          npm run start -- --hostname 127.0.0.1 &
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS "$BASE_URL/api/health"
+          node --env-file=.env --import tsx --test --test-concurrency=1 tests/*.test.ts
+          node --env-file=.env --import tsx scripts/adversarial.ts
+          node --import tsx scripts/bench.ts guided
+          node -e "const s=require('./evals/submission/guided.json').summary; if(s.violations || s.success<38 || s.completedOrSafelyHandled!==40) process.exit(1)"
+
