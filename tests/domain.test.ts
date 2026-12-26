@@ -10,6 +10,7 @@ async function user(extra: any = {}) {
   return (
     await db.user.create({
       data: {
+        id: "eval_" + crypto.randomUUID(),
         profile: JSON.stringify(
           profile.parse({ city: "Pune", diet: "veg", budget: 2000, ...extra }),
         ),
@@ -132,4 +133,18 @@ test("arrival uses the quoted meal ETA, not the demo duration", () => {
   const cancelled = timeline({ ...sample, cancelled: true });
   assert.equal(cancelled.eta_seconds, 0);
   assert.equal(cancelled.estimated_delivery_at, undefined);
+});
+
+test("every menu entry has a local dish photo", () => {
+  const files = new Set<string>();
+  for (const d of ds) {
+    files.add(
+      "public/dishes/" +
+        d.name.split(" (")[0].toLowerCase().replaceAll(" ", "-") +
+        ".webp",
+    );
+  }
+  assert.equal(files.size, 46);
+  for (const f of files)
+    assert.equal(readFileSync(f).toString("ascii", 8, 12), "WEBP");
 });

@@ -35,7 +35,9 @@ test("signup, logout, login and denial after logout", async () => {
   assert((await request("auth/login", creds)).ok);
 });
 test("Genie requires context, explicit approval and renewed approval after edit", async () => {
-  const guest = await request("auth/guest", {
+  const guest = await request("auth/signup", {
+    email: randomUUID() + "@example.com",
+    password: randomUUID(),
     city: "Pune",
     diet: "veg",
     budget: 3000,
@@ -63,4 +65,72 @@ test("Genie requires context, explicit approval and renewed approval after edit"
   assert.equal((await ask("preview")).kind, "preview");
   assert.equal((await ask("haan")).kind, "ordered");
   assert.equal((await ask("yes")).kind, "clarify");
+});
+
+test("guest checkout is denied by REST and Genie until signup, then requires new consent", async () => {
+  const guest = await request("auth/guest", {
+    city: "Pune",
+    diet: "veg",
+    email: "spoof@example.com",
+    id: "eval_fake",
+  });
+  const cookie = guest.headers.get("set-cookie")!.split(";")[0];
+  assert((await request("cart/items", { dish_id: "D1003" }, cookie)).ok);
+  for (const [path, data] of [
+    ["orders/preview", {}],
+    ["orders", { confirmation_id: "f".repeat(40) }],
+    ["group", { action: "create" }],
+  ] as const) {
+    const denied = await request(path, data, cookie);
+    assert.equal(denied.status, 401);
+    assert.equal((await denied.json()).code, "LOGIN_REQUIRED");
+  }
+  const chat = await request("chat", { text: "preview" }, cookie);
+  assert.match(await chat.text(), /LOGIN_REQUIRED/);
+  assert.equal(
+    (await (await request("orders", null, cookie)).json()).orders.length,
+    0,
+  );
+  const account = await request(
+    "auth/signup",
+    {
+      city: "Pune",
+      diet: "veg",
+      email: randomUUID() + "@example.com",
+      password: randomUUID(),
+    },
+    cookie,
+  );
+  const signed = account.headers.get("set-cookie")!.split(";")[0];
+  assert.equal((await request("profile", null, cookie)).status, 401);
+  assert.equal(
+    (await (await request("cart", null, signed)).json()).cart.total,
+    228,
+  );
+  assert.equal(
+    (await (await request("orders", null, signed)).json()).orders.length,
+    0,
+  );
+  assert(
+    (await (await request("orders/preview", {}, signed)).json())
+      .confirmation_id,
+  );
+});
+test("login rejects a guest item that conflicts with saved allergies", async () => {
+  const creds = {
+    email: randomUUID() + "@example.com",
+    password: randomUUID(),
+  };
+  const profile = { city: "Pune", diet: "veg" };
+  await request("auth/signup", { ...creds, ...profile, allergens: ["dairy"] });
+  const guest = await request("auth/guest", profile);
+  const cookie = guest.headers.get("set-cookie")!.split(";")[0];
+  assert((await request("cart/items", { dish_id: "D1003" }, cookie)).ok);
+  const login = await request("auth/login", creds, cookie);
+  assert.match((await login.json()).notice, /restrictions/);
+  const signed = login.headers.get("set-cookie")!.split(";")[0];
+  assert.equal(
+    (await (await request("cart", null, signed)).json()).cart.total,
+    0,
+  );
 });

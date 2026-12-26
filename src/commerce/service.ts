@@ -122,6 +122,48 @@ async function cartState(t: Tx, u: User, members: User[], host: User) {
     destination: u.id === host.id ? p.address : undefined,
   };
 }
+// Only the evaluation endpoint can mint this reserved ID prefix.
+// Older anonymous sessions have ordinary UUIDs and remain browse-only.
+export function canOrder(user: User) {
+  return Boolean((user.email && user.password) || user.id.startsWith("eval_"));
+}
+function requireAccount(user: User) {
+  check(
+    canOrder(user),
+    "LOGIN_REQUIRED",
+    "Log in or sign up to continue checkout.",
+    401,
+  );
+}
+export async function carryGuestCart(
+  t: Tx,
+  guestId: string,
+  accountId: string,
+) {
+  const guest = await t.user.findUnique({ where: { id: guestId } });
+  if (!guest || canOrder(guest) || guest.cart === "[]" || guest.groupId)
+    return null;
+  const account = await t.user.findUniqueOrThrow({ where: { id: accountId } });
+  if (account.groupId || account.cart !== "[]")
+    return "Your saved cart was kept. Guest items were not merged.";
+  const candidate = { ...account, cart: guest.cart };
+  try {
+    await cartState(t, candidate, [candidate], candidate);
+  } catch (e) {
+    if (e instanceof Problem)
+      return "Your guest items no longer match this account. " + e.message;
+    throw e;
+  }
+  await t.user.update({
+    where: { id: guestId, version: guest.version },
+    data: { cart: "[]", chat: "{}", version: { increment: 1 } },
+  });
+  await t.user.update({
+    where: { id: accountId, version: account.version },
+    data: { cart: guest.cart, chat: "{}", version: { increment: 1 } },
+  });
+  return null;
+}
 export async function runTool(
   id: string,
   name: Tool,
@@ -131,6 +173,7 @@ export async function runTool(
   return db.$transaction(
     async (t) => {
       const u = await t.user.findUniqueOrThrow({ where: { id } });
+      if (name === "preview_order" || name === "place_order") requireAccount(u);
       const p: Profile = JSON.parse(u.profile);
       if (name === "track_order" || name === "cancel_order") {
         const order = await t.purchase.findFirst({
@@ -324,6 +367,7 @@ export async function groupAction(id: string, action: string, invite?: string) {
   return db.$transaction(
     async (t) => {
       const u = await t.user.findUniqueOrThrow({ where: { id } });
+      if (action === "create" || action === "join") requireAccount(u);
       if (action === "leave" || action === "revoke") {
         check(u.groupId, "GROUP", "No active group.");
         const group = await t.groupCart.findUniqueOrThrow({

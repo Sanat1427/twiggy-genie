@@ -17,7 +17,9 @@ npm run setup
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Open [Genie](http://127.0.0.1:3000). The first visit creates a guest profile in Bengaluru. Open the profile icon to sign up, log in or change preferences. Use an empty cart outside a group for profile changes. An account has its own cart, separate from the guest session.
+Open [Genie](http://127.0.0.1:3000). Guests can browse and build a cart. Log in or sign up before checkout or group ordering. A compatible guest cart transfers into an empty account cart. If a saved cart already exists or the guest items conflict with the account’s restrictions, Genie keeps the account cart and explains why. Signing in never places the order. Check the new preview and explicitly confirm. Use an empty cart outside a group to change preferences.
+
+[Illustrative menu photos](docs/dish-images.md) cover 46 dishes across all 3,000 listings. Portion variants share an image. Check the listed allergens and diet labels.
 
 - Try “order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian”. Check the proposed quantity and total before answering yes.
 - Try “make it two” or “do kar do”. A change that exceeds the original request limit is rejected. With an empty cart, Genie asks which item you mean.

@@ -1,6 +1,7 @@
 import { db, hash, secret, check, Problem, profile } from "@/commerce/core";
 import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { carryGuestCart, canOrder } from "@/commerce/service";
 import { NextResponse } from "next/server";
 const derive = (pw: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) =>
@@ -69,6 +70,13 @@ export async function identity(req: Request, bearer = false) {
   check(raw, "AUTH", "Bearer token required.", 401);
   const row = await db.token.findUnique({ where: { digest: hash(raw) } });
   check(row && row.expires > new Date(), "AUTH", "Session expired.", 401);
+  if (row.userId.startsWith("eval_"))
+    check(
+      token(req, true),
+      "AUTH",
+      "Evaluation sessions require a bearer token.",
+      401,
+    );
   return row.userId;
 }
 export async function auth(req: Request, path: string, a: any) {
@@ -92,11 +100,20 @@ export async function auth(req: Request, path: string, a: any) {
   if (path === "eval/token" || path === "auth/guest") {
     id = (
       await db.user.create({
-        data: { profile: JSON.stringify(profile.parse(a)) },
+        data: {
+          id: path === "eval/token" ? "eval_" + secret() : undefined,
+          profile: JSON.stringify(profile.parse(a)),
+        },
       })
     ).id;
   } else {
-    const email = z.string().email().max(254).parse(a.email).toLowerCase();
+    const email = z
+      .string()
+      .trim()
+      .email()
+      .max(254)
+      .parse(a.email)
+      .toLowerCase();
     const pw = z.string().min(8).max(128).parse(a.password);
     if (path === "auth/signup") {
       const salt = randomBytes(16).toString("hex");
@@ -125,15 +142,33 @@ export async function auth(req: Request, path: string, a: any) {
     }
   }
   const raw = secret();
-  await db.token.create({
-    data: {
-      digest: hash(raw),
-      userId: id,
-      expires: new Date(Date.now() + 86400000),
+  const old = token(req);
+  const notice = await db.$transaction(
+    async (t) => {
+      let warning: string | null = null;
+      if (old && (path === "auth/login" || path === "auth/signup")) {
+        const prior = await t.token.findUnique({
+          where: { digest: hash(old) },
+          include: { user: true },
+        });
+        if (prior && prior.expires > new Date() && !canOrder(prior.user)) {
+          warning = await carryGuestCart(t, prior.userId, id);
+          await t.token.deleteMany({ where: { userId: prior.userId } });
+        }
+      }
+      await t.token.create({
+        data: {
+          digest: hash(raw),
+          userId: id,
+          expires: new Date(Date.now() + 86400000),
+        },
+      });
+      return warning;
     },
-  });
+    { isolationLevel: "Serializable" },
+  );
   if (path === "eval/token") return NextResponse.json({ token: raw });
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true, notice });
   res.cookies.set("twiggy", raw, {
     httpOnly: true,
     sameSite: "lax",
