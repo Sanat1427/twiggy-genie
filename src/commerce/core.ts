@@ -23,14 +23,7 @@ export function check(
 ): asserts ok {
   if (!ok) throw new Problem(code, message, status);
 }
-export const cities: Record<string, number[]> = {
-  Bengaluru: [12.9716, 77.5946],
-  Mumbai: [19.076, 72.8777],
-  Delhi: [28.6139, 77.209],
-  Hyderabad: [17.385, 78.4867],
-  Chennai: [13.0827, 80.2707],
-  Pune: [18.5204, 73.8567],
-};
+import { cities } from "./cities";
 export const allergen = z
   .string()
   .trim()
@@ -191,7 +184,7 @@ export async function discover(t: Tx, p: Profile, f: any) {
         (d) =>
           fits(d, r, p, f) &&
           (!f.query ||
-            [r.name, r.cuisine, d.name]
+            (f.restaurant_id ? [d.name] : [r.name, r.cuisine, d.name])
               .join(" ")
               .toLowerCase()
               .includes(f.query.toLowerCase())),

@@ -1,5 +1,5 @@
 import { auth, identity, origin, error, token } from "@/auth/session";
-import { db, hash, check, profile, Tool } from "@/commerce/core";
+import { db, hash, check, profile, Tool, Venue } from "@/commerce/core";
 import { groupAction, timeline } from "@/commerce/service";
 import { invoke } from "@/mcp/tools";
 import { NextResponse } from "next/server";
@@ -59,6 +59,30 @@ async function route(req: Request) {
       const res = send({ ok: true });
       res.cookies.delete("twiggy");
       return res;
+    }
+    if (method === "GET" && path === "restaurants/directory") {
+      const user = await db.user.findUniqueOrThrow({
+        where: { id },
+        select: { profile: true },
+      });
+      const { city } = profile.parse(JSON.parse(user.profile));
+      const rows = await db.restaurant.findMany({
+        where: { city },
+        select: { data: true },
+      });
+      const restaurants = rows
+        .map((row) => {
+          const { id, name, cuisine, rating, is_open, open_hours }: Venue =
+            JSON.parse(row.data);
+          return { id, name, cuisine, rating, is_open, open_hours };
+        })
+        .sort(
+          (a, b) =>
+            Number(b.is_open) - Number(a.is_open) ||
+            b.rating - a.rating ||
+            a.name.localeCompare(b.name),
+        );
+      return send({ restaurants });
     }
     if (path === "profile") {
       const u = await db.user.findUniqueOrThrow({ where: { id } });

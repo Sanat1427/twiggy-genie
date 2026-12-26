@@ -210,9 +210,11 @@ export function AccountDialog({
                   <label>
                     City
                     <select
+                      required
                       value={city}
                       onChange={(e) => choose(e.target.value)}
                     >
+                      <option disabled value="">Choose city</option>
                       {[
                         "Bengaluru",
                         "Mumbai",

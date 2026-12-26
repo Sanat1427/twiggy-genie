@@ -7,6 +7,7 @@ for (const width of [1400, 390])
     await expect(prompt).toBeEnabled({ timeout: 15000 });
     await page.screenshot({ path: "test-results/screen" + width + ".png" });
     await prompt.click();
+    await page.getByRole("button", { name: "Bengaluru", exact: true }).click();
     await expect(page.locator("article").first()).toBeVisible();
     await expect(page.locator("article img").first()).toHaveJSProperty(
       "naturalWidth",
@@ -122,6 +123,7 @@ test("returning user signs in from the cart and must review it", async ({
   expect(account.ok()).toBeTruthy();
   await page.goto(base);
   await page.getByText("Browse menus").click();
+  await page.getByRole("button", { name: "Bengaluru", exact: true }).click();
   const menu = page.getByRole("dialog");
   await menu.locator("article").first().getByText("Add").click();
   await page.getByText("Log in to check out", { exact: true }).click();
@@ -132,4 +134,76 @@ test("returning user signs in from the cart and must review it", async ({
   await expect(login).not.toBeVisible();
   await expect(page.getByText("Yes, place order")).toBeVisible();
   await expect(page.locator(".delivery")).toHaveCount(0);
+});
+
+test("restaurant directory requires a location and searches only the selected menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "geolocation", {
+      value: { getCurrentPosition: (_: unknown, fail: () => void) => fail() },
+    }),
+  );
+  const base = process.env.BASE_URL || "http://127.0.0.1:3000";
+  await page.goto(base);
+  await page.getByRole("button", { name: "Restaurants", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Where should we deliver?")).toBeVisible();
+  expect(
+    (await page.request.get(base + "/api/restaurants/directory")).status(),
+  ).toBe(401);
+  await dialog.getByText("Use my location").click();
+  await expect(dialog.getByText(/Location unavailable/)).toBeVisible();
+  await dialog.getByText("Mumbai", { exact: true }).click();
+  const query = dialog.getByPlaceholder("Search restaurants or cuisines");
+  await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
+  await query.fill("dosa express 2");
+  await dialog.getByText("Dosa Express 2", { exact: true }).click();
+  await expect(dialog.locator("article").first()).toBeVisible();
+  await expect(dialog.locator("article .link").first()).toContainText(
+    "Dosa Express 2",
+  );
+  await dialog.getByPlaceholder("Search this menu").fill("zzzzzzz");
+  await dialog.getByLabel("Search menu").click();
+  await expect(dialog.getByText(/No dishes match/)).toBeVisible();
+  await dialog.getByText("Mumbai", { exact: true }).click();
+  await dialog.getByText("Bengaluru", { exact: true }).click();
+  await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
+  await expect(dialog.getByText("Dosa Express 2", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(dialog.getByText("Chaat Hub 1", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".location")).toHaveText("Bengaluru");
+});
+
+test("device location requires confirmation before opening nearby menus", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: (ok: Function) =>
+          ok({ coords: { latitude: 18.52, longitude: 73.85 } }),
+      },
+    }),
+  );
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:3000");
+  await page.getByRole("button", { name: "Restaurants", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Use my location").click();
+  await expect(dialog.locator(".venue-grid")).toHaveCount(0);
+  await dialog.getByText("Confirm Pune").click();
+  await expect(dialog.getByRole("heading", { name: "Restaurants in Pune" })).toBeVisible();
+  await expect(dialog.locator(".venue-grid button")).toHaveCount(20);
+  expect(
+    (
+      await (
+        await page.request.get(
+          (process.env.BASE_URL || "http://127.0.0.1:3000") + "/api/profile",
+        )
+      ).json()
+    ).lat,
+  ).toBe(18.52);
 });

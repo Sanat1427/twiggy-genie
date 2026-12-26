@@ -35,8 +35,12 @@ import { Delivery } from "@/components/Delivery";
 import { arrivalTime } from "@/commerce/arrival";
 import { Bowl } from "@/components/Bowl";
 
+import { CityPicker } from "@/components/CityPicker";
+import { RestaurantList } from "@/components/RestaurantList";
+import { locateCity, cities } from "@/commerce/cities";
+
 const initial = {
-  city: "Bengaluru",
+  city: "",
   address: "",
   diet: "veg",
   allergens: [],
@@ -73,8 +77,7 @@ let preparing: Promise<any> | undefined;
 async function session() {
   return (preparing ??= api("profile").catch(async (e) => {
     if (!/token|expired/i.test(e.message)) throw e;
-    await api("auth/guest", initial);
-    return api("profile");
+    return initial;
   }));
 }
 const label = (s: string) => s.replaceAll("_", " ").toLowerCase();
@@ -130,6 +133,10 @@ export default function Home() {
     [drawer, D] = useState(false),
     [toast, E] = useState(""),
     [mode, V] = useState(""),
+    [venues, setVenues] = useState<any[]>([]),
+    [restaurant, setRestaurant] = useState<any>(null),
+    [loading, setLoading] = useState(false),
+    [resume, setResume] = useState(""),
     [list, R] = useState<any[]>([]),
     [category, K] = useState("All"),
     [query, Q] = useState(""),
@@ -142,6 +149,7 @@ export default function Home() {
     [ready, U] = useState(false),
     [period, P] = useState("today");
   const [reason, setReason] = useState("");
+  const requestId = useRef(0);
   const latestReply = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null),
     composer = useRef<HTMLInputElement>(null);
@@ -156,7 +164,7 @@ export default function Home() {
         if (off) return;
         setP(a);
         F(a);
-        await refresh();
+        if (a.city) await refresh();
         U(true);
         const code = location.hash.slice(1);
         if (code) {
@@ -183,6 +191,7 @@ export default function Home() {
                 ? "a snack"
                 : "dinner",
         );
+        if (!a.city) return;
         const orders = await api("orders");
         O(orders.orders[0]);
       })
@@ -256,6 +265,7 @@ export default function Home() {
     } else E(path === "signup" ? "Account created." : "You're logged in.");
   }
   function open(m: string, why = "") {
+    if (m === "profile" && !p.city) return askCity("profile");
     if (!p.email && ["group", "history"].includes(m)) {
       why = m;
       m = "login";
@@ -278,6 +288,10 @@ export default function Home() {
   }
   function send(raw: string, afterAuth = false) {
     if (!raw.trim() || busy || !ready) return;
+    if (!p.city && !afterAuth) {
+      T(raw);
+      return askCity("chat");
+    }
     T("");
     D(false);
     M("");
@@ -343,23 +357,98 @@ export default function Home() {
       J(false);
     });
   }
-  async function browse(cat = "All", rid = "", q = query) {
+  function closeModal() {
+    setResume("");
+    M("");
+  }
+  function askCity(next = "") {
+    if (!ready || busy) return;
+    D(false);
+    setResume(next);
+    M("city");
+  }
+  function chooseCity(city: string, lat?: number, lng?: number) {
+    work(async () => {
+      const data = {
+        city,
+        lat: lat ?? null,
+        lng: lng ?? null,
+        ...(city !== p.city ? { address: "" } : {}),
+      };
+      if (!p.city) {
+        await api("auth/guest", { ...initial, city, lat, lng });
+      } else {
+        await api("profile", data, "PATCH");
+      }
+      preparing = undefined;
+      const account = await session();
+      setP(account);
+      F(account);
+      L([]);
+      Q("");
+      A("");
+      H("");
+      K("All");
+      M("");
+      await refresh();
+    });
+  }
+  useEffect(() => {
+    if (!resume || !p.city || modal || busy) return;
+    setResume("");
+    if (resume === "chat") send(text);
+    if (resume === "profile") open("profile");
+    if (resume === "venues") directory();
+    if (resume === "browse") browse("All", "", "");
+  }, [p.city, modal, busy, resume]);
+  async function directory() {
+    if (!p.city) return askCity("venues");
+    const id = ++requestId.current;
+    D(false);
+    setRestaurant(null);
+    M("venues");
+    setLoading(true);
+    try {
+      const x = await api("restaurants/directory");
+      if (id === requestId.current) setVenues(x.restaurants);
+    } catch (e) {
+      err(e);
+      M("");
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  }
+  async function browse(cat = "All", rid = "", q = "", reset = true) {
+    if (!p.city) return askCity("browse");
+    const id = ++requestId.current;
     K(cat);
+    Q(q);
+    if (reset) {
+      A("");
+      H("");
+    }
     M("browse");
     D(false);
     R([]);
+    setRestaurant(null);
+    setLoading(true);
     try {
       const terms = new URLSearchParams();
       if (cat !== "All") terms.set("cuisine", cat);
-      if (q && !rid) terms.set("query", q);
-      if (cap) terms.set("max_price", cap);
-      if (eta) terms.set("max_eta_minutes", eta);
+      if (q.trim()) terms.set("query", q.trim());
+      if (!reset && cap) terms.set("max_price", cap);
+      if (!reset && eta) terms.set("max_eta_minutes", eta);
       const x = await api(
         (rid ? "restaurants/" + rid + "/menu" : "restaurants") + "?" + terms,
       );
+      if (id !== requestId.current) return;
+      setRestaurant(x.restaurant ?? null);
       R(x.dishes || x.restaurants.flatMap((r: any) => r.dishes));
     } catch (e) {
       err(e);
+      M("");
+    } finally {
+      if (id === requestId.current) setLoading(false);
     }
   }
   const historyOpen = () =>
@@ -409,9 +498,13 @@ export default function Home() {
             </span>
             twiggy
           </button>
-          <button className="location" onClick={() => open("profile")}>
+          <button
+            className="location"
+            disabled={!ready || busy}
+            onClick={() => askCity()}
+          >
             <MapPin size={17} />
-            {p.city}
+            {p.city || "Set city"}
             <ChevronDown size={15} />
           </button>
           <div className="spacer" />
@@ -482,8 +575,8 @@ export default function Home() {
               >
                 {voice ? <Volume2 /> : <VolumeX />}
               </button>
-              <button className="pill" onClick={() => browse()}>
-                <Compass size={17} /> Explore
+              <button className="pill" disabled={!ready} onClick={directory}>
+                <Compass size={17} /> Restaurants
               </button>
             </div>
           </div>
@@ -724,7 +817,11 @@ export default function Home() {
                 <br />
                 restaurants near you.
               </p>
-              <button className="pill" onClick={() => browse()}>
+              <button
+                className="pill"
+                disabled={!ready}
+                onClick={() => browse()}
+              >
                 Browse menus <ArrowRight size={15} />
               </button>
             </div>
@@ -820,7 +917,7 @@ export default function Home() {
           <div
             className="overlay"
             onMouseDown={(e) => {
-              if (e.target === e.currentTarget) M("");
+              if (e.target === e.currentTarget && !busy) closeModal();
             }}
           >
             <section role="dialog" className={"modal " + modal}>
@@ -834,63 +931,129 @@ export default function Home() {
                         login: "Welcome back",
                         history: "Your orders",
                         group: "Group order",
-                        browse: "Explore menus",
+                        city: "Where should we deliver?",
+                        venues: "Restaurants in " + p.city,
+                        browse: restaurant?.name || "Explore menus",
                       } as any
                     )[modal]
                   }
                 </h2>
-                <button aria-label="Close" onClick={() => M("")}>
+                <button aria-label="Close" disabled={busy} onClick={closeModal}>
                   <X />
                 </button>
               </div>
-              {modal === "browse" ? (
+              {modal === "city" ? (
+                <CityPicker current={p.city} busy={busy} choose={chooseCity} />
+              ) : modal === "venues" || modal === "browse" ? (
                 <>
-                  <form
-                    className="filters"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      browse(category);
-                    }}
-                  >
-                    <input
-                      placeholder="Search dish or restaurant"
-                      value={query}
-                      onChange={(e) => Q(e.target.value)}
-                    />
-                    <input
-                      type="number"
-                      placeholder="Max ₹"
-                      min={1}
-                      value={cap}
-                      onChange={(e) => A(e.target.value)}
-                    />
-                    <input
-                      type="number"
-                      placeholder="Mins"
-                      min={1}
-                      value={eta}
-                      onChange={(e) => H(e.target.value)}
-                    />
-                    <button className="primary">
-                      <Search size={18} />
+                  <div className="inline menu-tabs">
+                    <button
+                      className={
+                        "pill " +
+                        (modal === "venues" || restaurant ? "active" : "")
+                      }
+                      onClick={directory}
+                    >
+                      {restaurant ? "← Restaurants" : "Restaurants"}
                     </button>
-                  </form>
-                  <div className="categories">
-                    {categories.map((c) => (
-                      <button
-                        className={"pill " + (category === c ? "active" : "")}
-                        key={c}
-                        onClick={() => {
-                          Q("");
-                          browse(c, "", "");
+                    <button
+                      className={
+                        "pill " +
+                        (modal === "browse" && !restaurant ? "active" : "")
+                      }
+                      onClick={() => browse()}
+                    >
+                      Dishes
+                    </button>
+                    <button
+                      className="link"
+                      onClick={() =>
+                        askCity(
+                          modal === "venues" || restaurant
+                            ? "venues"
+                            : "browse",
+                        )
+                      }
+                    >
+                      <MapPin size={15} />
+                      {p.city}
+                    </button>
+                  </div>
+                  {loading ? (
+                    <p role="status">Loading…</p>
+                  ) : modal === "venues" ? (
+                    <RestaurantList city={p.city} rows={venues} select={menu} />
+                  ) : (
+                    <>
+                      {restaurant && (
+                        <small>
+                          {restaurant.cuisine} · ★ {restaurant.rating} ·{" "}
+                          {restaurant.open_hours}
+                        </small>
+                      )}
+                      <form
+                        className="filters"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          browse(category, restaurant?.id, query, false);
                         }}
                       >
-                        {c}
-                      </button>
-                    ))}
-                  </div>
-                  <Cards items={list} menu={menu} add={change} busy={busy} />
-                  {!list.length && <p>No matching dishes to show.</p>}
+                        <input
+                          placeholder={
+                            restaurant
+                              ? "Search this menu"
+                              : "Search dish or restaurant"
+                          }
+                          value={query}
+                          onChange={(e) => Q(e.target.value)}
+                        />
+                        <input
+                          type="number"
+                          placeholder="Max ₹"
+                          min={1}
+                          value={cap}
+                          onChange={(e) => A(e.target.value)}
+                        />
+                        <input
+                          type="number"
+                          placeholder="Mins"
+                          min={1}
+                          value={eta}
+                          onChange={(e) => H(e.target.value)}
+                        />
+                        <button className="primary" aria-label="Search menu">
+                          <Search size={18} />
+                        </button>
+                      </form>
+                      {!restaurant && (
+                        <div className="categories">
+                          {categories.map((c) => (
+                            <button
+                              className={
+                                "pill " + (category === c ? "active" : "")
+                              }
+                              key={c}
+                              onClick={() => {
+                                Q("");
+                                browse(c, "", "", false);
+                              }}
+                            >
+                              {c}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <Cards
+                        items={list}
+                        menu={menu}
+                        add={change}
+                        busy={busy}
+                      />
+                      {!list.length && (
+                        <p>No dishes match your preferences and filters.</p>
+                      )}
+                    </>
+                  )}
                 </>
               ) : modal === "history" ? (
                 <>
@@ -973,6 +1136,7 @@ export default function Home() {
                     e.preventDefault();
                     work(async () => {
                       const x = await api("profile", form, "PATCH");
+                      preparing = undefined;
                       setP({ ...x, email: p.email });
                       L([]);
                       M("");
@@ -1007,19 +1171,13 @@ export default function Home() {
                         F({
                           ...form,
                           city: e.target.value,
+                          address: "",
                           lat: null,
                           lng: null,
                         })
                       }
                     >
-                      {[
-                        "Bengaluru",
-                        "Delhi",
-                        "Pune",
-                        "Mumbai",
-                        "Hyderabad",
-                        "Chennai",
-                      ].map((c) => (
+                      {Object.keys(cities).map((c) => (
                         <option key={c}>{c}</option>
                       ))}
                     </select>
@@ -1033,15 +1191,31 @@ export default function Home() {
                     type="button"
                     className="link"
                     onClick={() =>
-                      navigator.geolocation?.getCurrentPosition(
-                        (x) =>
-                          F({
-                            ...form,
-                            lat: x.coords.latitude,
-                            lng: x.coords.longitude,
-                          }),
-                        () => E("Location unavailable"),
-                      )
+                      navigator.geolocation
+                        ? navigator.geolocation.getCurrentPosition(
+                            ({ coords }) => {
+                              const city = locateCity(
+                                coords.latitude,
+                                coords.longitude,
+                              );
+                              if (!city)
+                                return E(
+                                  "Outside our delivery areas. Select a city manually.",
+                                );
+                              F({
+                                ...form,
+                                city,
+                                address: city === form.city ? form.address : "",
+                                lat: coords.latitude,
+                                lng: coords.longitude,
+                              });
+                            },
+                            () =>
+                              E(
+                                "Location unavailable. Select a city manually.",
+                              ),
+                          )
+                        : E("Location unavailable. Select a city manually.")
                     }
                   >
                     <MapPin size={16} />
