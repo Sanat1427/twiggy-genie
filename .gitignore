@@ -13,3 +13,6 @@ prisma/schema.prisma
 /intents.json
 *.zip
 /test-results/
+public/voice/runtime/
+public/voice/models/
+/test-results-voice.wav

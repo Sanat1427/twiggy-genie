@@ -4,7 +4,6 @@ import {
   Sparkles,
   MapPin,
   ChevronDown,
-  Mic,
   ArrowUp,
   ShoppingBag,
   UsersRound,
@@ -27,10 +26,12 @@ import {
   Soup,
   ShieldCheck,
   RefreshCw,
-  AudioLines,
   Compass,
   Copy,
 } from "lucide-react";
+import { VoiceInput } from "@/components/VoiceInput";
+import { Delivery } from "@/components/Delivery";
+import { arrivalTime } from "@/commerce/arrival";
 import { Bowl } from "@/components/Bowl";
 
 const initial = {
@@ -132,7 +133,6 @@ export default function Home() {
     [history, Y] = useState<any[]>([]),
     [link, I] = useState(""),
     [voice, S] = useState(false),
-    [listening, W] = useState(false),
     [shared, J] = useState(false),
     [ready, U] = useState(false),
     [period, P] = useState("today");
@@ -208,7 +208,7 @@ export default function Home() {
   }, [ready, cart.group, order?.order_id, order?.status]);
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
-  }, [messages]);
+  }, [messages, order?.order_id]);
   useEffect(() => {
     if (toast) {
       const id = setTimeout(() => E(""), 5000);
@@ -309,25 +309,6 @@ export default function Home() {
     } catch (e) {
       err(e);
     }
-  }
-  function mic() {
-    const Rec =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
-    if (!Rec)
-      return E(
-        "Speech input is unavailable in this browser. Type your request instead.",
-      );
-    const r = new Rec();
-    r.lang = "en-IN";
-    r.onresult = (e: any) => {
-      T(e.results[0][0].transcript);
-      composer.current?.focus();
-    };
-    r.onerror = () => E("Microphone unavailable. You can type instead.");
-    r.onend = () => W(false);
-    W(true);
-    r.start();
   }
   const historyOpen = () =>
     work(async () => {
@@ -434,48 +415,49 @@ export default function Home() {
             </div>
           </div>
           <div className="thread">
-            {!messages.length && (
-              <div className="intro">
-                <div className="hero">
-                  <Bowl />
-                  <div className="eyebrow">YOUR PERSONAL FOOD GENIE</div>
-                  <h1>
-                    What are you
-                    <br />
-                    craving<span> today?</span>
-                  </h1>
-                  <p>
-                    Tell me your mood, budget or dietary needs.
-                    <br />
-                    I’ll find a meal that fits.
-                  </p>
-                </div>
-                <div className="row">
-                  <h2>Try asking</h2>
-                  <button className="link" onClick={() => open("profile")}>
-                    <SlidersHorizontal size={15} /> Preferences
-                  </button>
-                </div>
-                <div className="ideas">
-                  {[
-                    [<Flame />, "Something spicy under ₹300"],
-                    [<Clock3 />, "Veg food in 30 minutes"],
-                    [<Utensils />, suggestion],
-                    [<RefreshCw />, "My usual"],
-                  ].map(([icon, title], i) => (
-                    <button
-                      key={i}
-                      disabled={!ready}
-                      onClick={() => send(String(title))}
-                    >
-                      <span>{icon}</span>
-                      {title}
-                      <ArrowRight size={17} />
+            {!messages.length &&
+              (!order || ["DELIVERED", "CANCELLED"].includes(order.status)) && (
+                <div className="intro">
+                  <div className="hero">
+                    <Bowl />
+                    <div className="eyebrow">YOUR PERSONAL FOOD GENIE</div>
+                    <h1>
+                      What are you
+                      <br />
+                      craving<span> today?</span>
+                    </h1>
+                    <p>
+                      Tell me your mood, budget or dietary needs.
+                      <br />
+                      I’ll find a meal that fits.
+                    </p>
+                  </div>
+                  <div className="row">
+                    <h2>Try asking</h2>
+                    <button className="link" onClick={() => open("profile")}>
+                      <SlidersHorizontal size={15} /> Preferences
                     </button>
-                  ))}
+                  </div>
+                  <div className="ideas">
+                    {[
+                      [<Flame />, "Something spicy under ₹300"],
+                      [<Clock3 />, "Veg food in 30 minutes"],
+                      [<Utensils />, suggestion],
+                      [<RefreshCw />, "My usual"],
+                    ].map(([icon, title], i) => (
+                      <button
+                        key={i}
+                        disabled={!ready}
+                        onClick={() => send(String(title))}
+                      >
+                        <span>{icon}</span>
+                        {title}
+                        <ArrowRight size={17} />
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
             {messages.map((m, i) =>
               m.user ? (
                 <div key={i} className="user">
@@ -551,23 +533,20 @@ export default function Home() {
               ),
             )}
             {order && (
-              <div className="track">
-                <div className="row">
-                  <strong>{label(order.status)}</strong>
-                  <small>
-                    {order.eta_seconds
-                      ? order.eta_seconds + "s · simulator"
-                      : "₹" + order.receipt.total}
-                  </small>
-                </div>
-                <small>{order.receipt.items[0]?.restaurant}</small>
-                {["PLACED", "ACCEPTED"].includes(order.status) && (
-                  <button className="link" onClick={() => send("cancel order")}>
-                    Cancel order
-                  </button>
-                )}
-              </div>
-            )}
+              <Delivery
+                order={order}
+                busy={busy}
+                cancel={() =>
+                  work(async () => {
+                    const result = await api(
+                      "orders/" + order.order_id + "/cancel",
+                      {},
+                    );
+                    O(result.order);
+                  })
+                }
+              />
+            )}{" "}
             <div ref={bottom} />
           </div>
           <footer>
@@ -582,19 +561,22 @@ export default function Home() {
                 ref={composer}
                 value={text}
                 onChange={(e) => T(e.target.value)}
-                placeholder={
-                  listening ? "Listening…" : "Ask Genie for anything delicious…"
-                }
+                placeholder="Ask Genie for anything delicious…"
                 maxLength={800}
               />
-              <button
-                type="button"
-                aria-label="Voice input"
-                className="plain"
-                onClick={mic}
-              >
-                {listening ? <AudioLines /> : <Mic />}
-              </button>
+              <VoiceInput
+                disabled={busy || !ready}
+                focus={() => composer.current?.focus()}
+                onText={(transcript) =>
+                  T((previous) =>
+                    (
+                      previous.trimEnd() +
+                      (previous.trim() ? " " : "") +
+                      transcript
+                    ).slice(0, 800),
+                  )
+                }
+              />
               <button
                 className="submit"
                 aria-label="Send"
@@ -815,6 +797,13 @@ export default function Home() {
                       .map((d: any) => d.quantity + " × " + d.name)
                       .join(", ")}
                     <small>{new Date(o.created).toLocaleString()}</small>
+                    {o.estimated_delivery_at &&
+                      !["DELIVERED", "CANCELLED"].includes(o.status) && (
+                        <strong>
+                          Estimated arrival ·{" "}
+                          {arrivalTime(o.estimated_delivery_at)} IST
+                        </strong>
+                      )}
                   </div>
                 ))}
                 <button className="primary" onClick={() => send("my usual")}>

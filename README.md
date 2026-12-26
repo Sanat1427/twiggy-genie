@@ -22,7 +22,9 @@ Open [Genie](http://127.0.0.1:3000). The first visit creates a guest profile in 
 - Try “order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian”. Check the proposed quantity and total before answering yes.
 - Try “make it two” or “do kar do”. A change that exceeds the original request limit is rejected. With an empty cart, Genie asks which item you mean.
 - For a group, choose one city in both profiles. Start a group, copy its invitation and open in another browser profile with an empty cart. The host reviews the combined total. Share the invite only with intended participants.
-- Use the microphone to draft editable text and the speaker to read replies on supported browsers. Speech services may process audio remotely. Use localhost or HTTPS. Typed chat and Explore work without microphone access.
+- Tap the microphone, allow access, speak for up to 20 seconds and tap Done. Check the editable transcript before pressing Send. The first use downloads a browser runtime and the [Whisper Tiny model](https://huggingface.co/onnx-community/whisper-tiny) unless already cached. Audio is decoded and transcribed on your device. Use HTTPS or localhost. If the browser blocks recording, allow microphone access in site settings or use the Audio file option. On Windows, focus the chat box and press Win + H for system dictation. The speaker button reads replies using the browser's speech service.
+
+Once you confirm an order, Genie gives an estimated arrival time in IST based on the cart ETA. The live card shows the latest stage, time left, items, destination and total. The simulated courier moves faster than the real estimate. Cancellation and delivery end the countdown.
 
 ## Models and cost
 

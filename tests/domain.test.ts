@@ -119,3 +119,17 @@ test("exact budget boundary and above ₹2000 without budget override", async ()
   const r = await runTool(id, "place_order", p);
   assert(r.requires_second_confirmation);
 });
+test("arrival uses the quoted meal ETA, not the demo duration", () => {
+  const now = Date.now();
+  const sample: any = {
+    created: new Date(now),
+    receipt: JSON.stringify({ eta_minutes: 37 }),
+    cancelled: false,
+  };
+  const active = timeline(sample);
+  assert.equal(Date.parse(active.estimated_delivery_at!), now + 37 * 60000);
+  assert(Math.abs(active.eta_seconds - 37 * 60) <= 1);
+  const cancelled = timeline({ ...sample, cancelled: true });
+  assert.equal(cancelled.eta_seconds, 0);
+  assert.equal(cancelled.estimated_delivery_at, undefined);
+});

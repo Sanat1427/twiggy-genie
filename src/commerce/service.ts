@@ -26,6 +26,8 @@ export function timeline(o: Purchase) {
     "DELIVERED",
   ];
   const step = Math.max(1, Number(process.env.ORDER_STEP_SECONDS) || 45) * 1000;
+  const receipt = JSON.parse(o.receipt);
+  const arrival = o.created.getTime() + (receipt.eta_minutes ?? 0) * 60000;
   const index = Math.min(
     4,
     Math.floor(Math.max(0, Date.now() - o.created.getTime()) / step),
@@ -34,13 +36,20 @@ export function timeline(o: Purchase) {
     order_id: o.id,
     status: o.cancelled ? "CANCELLED" : stages[index],
     created: o.created.toISOString(),
-    eta_seconds: o.cancelled
+    estimated_delivery_at: o.cancelled
+      ? undefined
+      : new Date(arrival).toISOString(),
+    eta_seconds:
+      o.cancelled || index === 4
+        ? 0
+        : Math.max(0, Math.ceil((arrival - Date.now()) / 1000)),
+    simulation_seconds: o.cancelled
       ? 0
       : Math.max(
           0,
           Math.ceil((o.created.getTime() + step * 4 - Date.now()) / 1000),
         ),
-    receipt: JSON.parse(o.receipt),
+    receipt,
   };
 }
 async function cartState(t: Tx, u: User, members: User[], host: User) {

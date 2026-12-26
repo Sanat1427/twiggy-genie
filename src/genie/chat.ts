@@ -1,4 +1,5 @@
 import { db, check, Tool, Problem, secret } from "@/commerce/core";
+import { deliveryMessage } from "@/commerce/arrival";
 import { localClient } from "@/mcp/local";
 import { error } from "@/auth/session";
 import { understand } from "./intent";
@@ -51,7 +52,7 @@ export async function chat(id: string, body: any) {
       const preview = async (result?: any) => {
         const r = result ?? (await call("preview_order"));
         if (r.order)
-          return done("Order placed! Follow it here.", "ordered", {
+          return done("Order placed! " + deliveryMessage(r.order), "ordered", {
             order: r.order,
           });
         const amount = "₹" + r.cart.total;
@@ -121,6 +122,9 @@ export async function chat(id: string, body: any) {
             return await done(
               "Order " +
                 r.order.status.toLowerCase().replaceAll("_", " ") +
+                (["CANCELLED", "DELIVERED"].includes(r.order.status)
+                  ? ""
+                  : ". " + deliveryMessage(r.order).slice(0, -1)) +
                 ".",
               "tracking",
               r,

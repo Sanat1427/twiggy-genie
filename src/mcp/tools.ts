@@ -63,6 +63,8 @@ const order = z.object({
   ]),
   receipt: cart,
   eta_seconds: z.number(),
+  estimated_delivery_at: z.string().optional(),
+  simulation_seconds: z.number(),
 });
 const approval = {
   cart: cart.optional(),
